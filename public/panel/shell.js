@@ -195,6 +195,22 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fechar(); });
   document.addEventListener('scroll', () => { if (aberta) fechar(); }, true);
 
+  // ---------- chat falso ----------
+  // Qualquer botão com data-chat-falso liga e desliga; todos mostram o mesmo estado.
+  let chatFalso = false;
+  const pintarChat = () => document.querySelectorAll('[data-chat-falso]').forEach((b) => {
+    b.textContent = chatFalso ? '■ Parar chat' : '▶ Testar chat';
+    b.classList.toggle('danger', chatFalso);
+    b.classList.toggle('secondary', !chatFalso);
+  });
+  window.pintarChat = pintarChat;
+  addEventListener('tiksoda:chat-falso', (e) => { chatFalso = e.detail; pintarChat(); });
+  document.addEventListener('click', async (e) => {
+    if (!e.target.closest('[data-chat-falso]')) return;
+    const res = await fetch('/api/chat-falso', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ligado: !chatFalso }) }).catch(() => null);
+    if (!res?.ok) toast((await res?.json().catch(() => null))?.error || 'Não consegui testar o chat.', 'err');
+  });
+
   // ---------- avisos ----------
   let box = null;
   window.toast = (msg, kind = 'ok', ms = 3200) => {

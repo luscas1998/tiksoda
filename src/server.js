@@ -20,6 +20,7 @@ import { Wheels } from './wheels.js';
 import { Spotify } from './spotify.js';
 import { Auction } from './auction.js';
 import { Members } from './members.js';
+import { ChatTest } from './chatTest.js';
 
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 
@@ -72,6 +73,7 @@ const wheels = new Wheels(DATA_DIR, media);
 const spotify = new Spotify(DATA_DIR, PORT);
 const auction = new Auction(DATA_DIR);
 const members = new Members(DATA_DIR, media);
+const chatTest = new ChatTest();
 let config = loadConfig();
 live.autoRetry = publicConfig().autoRetry;
 
@@ -394,6 +396,13 @@ app.post('/api/spotify/testar-especial', (_req, res) => {
 });
 
 // ---------- testes ----------
+// Chat falso contínuo, só no overlay do chat.
+app.post('/api/chat-falso', (req, res) => {
+  if (!req.body?.ligado) chatTest.stop();
+  else if (live.status.state === 'conectado') return res.status(400).json({ error: 'Você está conectado numa live: o chat de verdade já aparece no overlay.' });
+  else chatTest.start();
+  res.json({ on: chatTest.running });
+});
 app.post('/api/test/combo', (_req, res) => {
   simulateCombo(publish);
   res.json({ ok: true });
@@ -449,7 +458,7 @@ function publish(event) {
 wss.on('connection', (socket) => {
   socket.send(JSON.stringify({
     kind: 'hello', status: live.status, recent,
-    rankings: session.rankings(), monthly: monthly.rankings(), goals: goals.publicList(), wheels: wheels.list(), music: spotify.publicState(), auction: auction.publicState(),
+    rankings: session.rankings(), monthly: monthly.rankings(), goals: goals.publicList(), wheels: wheels.list(), music: spotify.publicState(), auction: auction.publicState(), chatTest: chatTest.running,
   }));
 });
 
@@ -460,6 +469,7 @@ live.on('status', (status) => {
   const t = session.data.totals;
   if (status.state === 'conectado' && (status.viewers || 0) > (t.peakViewers || 0)) { t.peakViewers = status.viewers; session.touch(); }
   if (status.state === 'conectado') {
+    chatTest.stop();
     lastLive = Date.now();
     const newLive = status.roomId && session.data.roomId !== status.roomId;
     session.ensureRoom(status.roomId);
@@ -475,6 +485,8 @@ monthly.on('rankings', (rankings) => broadcast({ kind: 'monthly', rankings }));
 goals.on('change', () => broadcast({ kind: 'goals', goals: goals.publicList() }));
 tts.on('speak', (item) => broadcast({ kind: 'tts', item }));
 tts.on('log', (log) => broadcast({ kind: 'tts-log', log: { ...log, at: Date.now() } }));
+chatTest.on('state', (on) => broadcast({ kind: 'chat-test', on }));
+chatTest.on('event', (event) => { gifts.complete(event); broadcast({ kind: 'chat-test', on: true, event }); });
 auction.on('state', (state) => broadcast({ kind: 'auction', auction: state }));
 auction.on('bid', (bid) => broadcast({ kind: 'auction-bid', bid }));
 spotify.on('state', (music) => broadcast({ kind: 'music', music }));

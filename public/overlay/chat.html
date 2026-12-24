@@ -57,13 +57,16 @@
   const CORES = ['#ff7ab8', '#25f4ee', '#ffc93c', '#b4a8ff', '#6fe3a0', '#ffa36b', '#7cb8ff', '#f78bf7'];
   const corDe = (s) => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return CORES[h % CORES.length]; };
   let top1 = '';
+  const PREVIA = params.get('previa') === '1';
+  const limparFalsas = () => document.body.querySelectorAll('.msg.falsa').forEach((el) => el.remove());
 
-  function add(ev) {
+  function add(ev, falsa = false) {
     if (ev.streaking) return;
     if (ev.type === 'gift' ? !PRESENTES : ev.type !== 'chat') return;
     if (ev.type === 'chat' && !COMANDOS && String(ev.comment).trim().startsWith('!')) return;
+    if (falsa !== true) limparFalsas();
     const el = document.createElement('div');
-    el.className = `msg ${ev.type}`;
+    el.className = `msg ${ev.type}${falsa === true ? ' falsa' : ''}`;
     el.style.setProperty('--cor-nome', corDe(ev.user.username || ev.user.nickname));
     const avatar = ev.user.avatar
       ? `<div class="avatar" style="background-image:url('${escapeHtml(ev.user.avatar)}')"></div>`
@@ -80,9 +83,22 @@
   }
 
   const setTop = (r) => { top1 = r?.coins?.[0]?.username || ''; };
+  // Exemplo parado na prévia do painel, enquanto não chega mensagem.
+  function exemplo() {
+    if (!PREVIA || document.querySelector('.msg')) return;
+    [['Maria 🌸', 'Boa noite!! 👋'], ['João Gamer', 'Que live top 🔥'], ['Ana B.', 'Alguém sabe o nome dessa música?'], ['Carla ✨', 'kkkkkkkk']]
+      .forEach(([nickname, comment]) => add({ type: 'chat', comment, user: { nickname, username: nickname } }, true));
+  }
+  let testando = false;
   connectLive({
-    onHello: ({ recent, rankings }) => { setTop(rankings); if (!TEMPO) recent.forEach(add); },
-    onEvent: add,
+    onHello: ({ recent, rankings }) => { setTop(rankings); if (!TEMPO) recent.forEach((ev) => add(ev)); },
+    onEvent: (ev) => add(ev),
+    // Chat falso (botão "Testar chat" do painel). Ao parar, as mensagens falsas somem.
+    onChatTest: ({ on, event }) => {
+      if (on !== testando || !on) { limparFalsas(); testando = on; }
+      if (event) add(event, true);
+      if (!on) exemplo();
+    },
     onRankings: setTop,
   });
 </script>

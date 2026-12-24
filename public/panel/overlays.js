@@ -35,11 +35,13 @@ function render(list, port) {
           <input class="ov-link" value="${base}/overlay/${o.slug}" spellcheck="false" title="Dá pra editar: junte opções no fim, ex. ?top=3">
           <button class="secondary" data-copy>Copiar</button>
           <a class="secondary button ov-open" href="/overlay/${o.slug}" target="_blank">Abrir</a>
+          ${o.slug === 'chat' ? '<button class="secondary" data-chat-falso data-dica="Mensagens de mentira por 2 minutos, só no overlay do chat. Não aciona TTS, música, roleta nem ranking, e some quando você para ou entra ao vivo.">▶ Testar chat</button>' : ''}
         </div>` : ''}
       </div>
       ${o.ready && !o.tab ? `<div class="ov-preview"><span class="preview-label">Prévia ao vivo</span>${previewHtml(o)}</div>` : ''}
     </li>`).join('');
   ligarDicas($('overlays'));
+  pintarChat();
   lazyFrames($('overlays'));
 }
 

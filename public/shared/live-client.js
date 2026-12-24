@@ -1,6 +1,6 @@
 // Cliente usado pelo painel e pelos overlays para receber eventos ao vivo.
 // Reconecta sozinho se o app for fechado e aberto de novo.
-export function connectLive({ onHello, onEvent, onStatus, onRankings, onMonthly, onGoals, onGoalComplete, onPlay, onTts, onTtsControl, onTtsLog, onWheels, onWheelSpin, onMusic, onMusicRequest, onMusicVote, onMusicBoost, onMusicLog, onAuction, onAuctionBid, onMember, onSocket } = {}) {
+export function connectLive({ onHello, onEvent, onStatus, onRankings, onMonthly, onGoals, onGoalComplete, onPlay, onTts, onTtsControl, onTtsLog, onWheels, onWheelSpin, onMusic, onMusicRequest, onMusicVote, onMusicBoost, onMusicLog, onAuction, onAuctionBid, onMember, onChatTest, onSocket } = {}) {
   let retry = 500;
   // O painel (shell.js) escuta estes eventos pra mostrar o status no topo.
   const emit = (name, detail) => { try { window.dispatchEvent(new CustomEvent(name, { detail })); } catch { /* overlay */ } };
@@ -12,7 +12,9 @@ export function connectLive({ onHello, onEvent, onStatus, onRankings, onMonthly,
       let data;
       try { data = JSON.parse(msg.data); } catch { return; }
       if (data.kind === 'hello' || data.kind === 'status') emit('tiksoda:status', data.status);
-      if (data.kind === 'hello') onHello?.(data);
+      if (data.kind === 'hello') emit('tiksoda:chat-falso', !!data.chatTest);
+      if (data.kind === 'chat-test') emit('tiksoda:chat-falso', data.on);
+      if (data.kind === 'hello') { onHello?.(data); onChatTest?.({ on: !!data.chatTest }); }
       else if (data.kind === 'event') onEvent?.(data.event);
       else if (data.kind === 'status') onStatus?.(data.status);
       else if (data.kind === 'rankings') onRankings?.(data.rankings);
@@ -32,6 +34,7 @@ export function connectLive({ onHello, onEvent, onStatus, onRankings, onMonthly,
       else if (data.kind === 'auction') onAuction?.(data.auction);
       else if (data.kind === 'auction-bid') onAuctionBid?.(data.bid);
       else if (data.kind === 'member') onMember?.(data.play);
+      else if (data.kind === 'chat-test') onChatTest?.(data);
       else if (data.kind === 'music-log') onMusicLog?.(data.log);
     };
     ws.onclose = () => {

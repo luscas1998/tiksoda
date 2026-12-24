@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+[[mods]]
+modId="tiksoda"
+version="1.0.0"
+displayName="TikSoda"
+description="Liga os presentes da live do TikTok ao seu mundo, pelo app TikSoda."
+[[dependencies.tiksoda]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.tiksoda]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"

@@ -156,6 +156,18 @@ O chat pede música no seu Spotify e o overlay `/overlay/musica` mostra o que es
 - O overlay mostra a votação do `!pular` (quem votou e quantos faltam), a fila com quem pediu e o que cada presente faz.
 - Opções do overlay: `?capa=0`, `?pedido=0`, `?barra=0`, `?avisos=0` (sem os avisos de pedido, voto e presente), `?votos=0`, `?oferta=0` (sem a linha dos presentes), `?fila=3` (próximos pedidos; 0 esconde), `?pausada=0` (some quando pausa), `?tamanho=120`.
 
+## Jogos (aba Jogos do painel)
+
+Liga a live ao **Minecraft Java 1.21.1 com NeoForge**: cada presente, meta de likes, follow, share ou palavra do chat faz algo no seu mundo.
+
+1. Na aba Jogos, clique em **Baixar mod** e coloque o arquivo na pasta `mods` do seu Minecraft.
+2. Abra o jogo e entre no mundo. A aba mostra **Conectado** (o TikSoda precisa estar aberto no mesmo PC).
+3. Crie as ações. A lista de monstros, itens e efeitos vem do seu jogo, com os outros mods.
+
+O mod procura o TikSoda neste PC; nenhuma porta é aberta no jogo. As ações saem uma por vez, esperam se você morrer ou pausar, e **Parar tudo** limpa a fila e os monstros da live. Por padrão, creeper e TNT vindos da live não quebram blocos; o Wither e outros chefes quebram. Use uma cópia do mundo.
+
+O código do mod fica em `mod-minecraft/`. Para montar (Java 21): `gradlew build`.
+
 ## Leilão (aba Leilão do painel)
 
 Você define o tempo e inicia. O overlay mostra só o tempo e quem mandou quantas moedas dentro dele.

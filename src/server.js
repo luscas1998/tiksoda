@@ -21,6 +21,8 @@ import { Spotify } from './spotify.js';
 import { Auction } from './auction.js';
 import { Members } from './members.js';
 import { ChatTest } from './chatTest.js';
+import { Games } from './games.js';
+import { BASIC } from './gameLists.js';
 
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 
@@ -74,6 +76,7 @@ const spotify = new Spotify(DATA_DIR, PORT);
 const auction = new Auction(DATA_DIR);
 const members = new Members(DATA_DIR, media);
 const chatTest = new ChatTest();
+const games = new Games(DATA_DIR);
 let config = loadConfig();
 live.autoRetry = publicConfig().autoRetry;
 
@@ -128,7 +131,7 @@ app.post('/api/sair', (_req, res) => {
 
 // ---------- backup das configurações ----------
 // Ações, metas, roletas, TTS, ranking mensal e o @. As mídias ficam em data/midia (copie a pasta).
-const BACKUP_FILES = ['config.json', 'acoes.json', 'metas.json', 'roletas.json', 'tts.json', 'mensal.json', 'gifts.json', 'spotify.json', 'membros.json'];
+const BACKUP_FILES = ['config.json', 'acoes.json', 'metas.json', 'roletas.json', 'tts.json', 'mensal.json', 'gifts.json', 'spotify.json', 'membros.json', 'jogos.json'];
 app.get('/api/backup', (_req, res) => {
   const files = {};
   for (const f of BACKUP_FILES) {
@@ -157,6 +160,7 @@ app.post('/api/backup', express.json({ limit: '50mb' }), (req, res) => {
   spotify.update({});
   gifts.reload();
   members.store.data = members.store.load();
+  games.reload(); games.changed();
   monthly.store.data = monthly.store.load();
   monthly.changed = true;
   broadcast({ kind: 'goals', goals: goals.publicList() });
@@ -395,6 +399,27 @@ app.post('/api/spotify/testar-especial', (_req, res) => {
   res.json({ ok: true });
 });
 
+// ---------- Jogos (Minecraft) ----------
+app.get('/api/jogos', (_req, res) => res.json(games.publicState()));
+app.get('/api/jogos/lista', (_req, res) => {
+  const l = games.lists.data;
+  const full = l.mobs.length > 0;
+  res.json({ ...(full ? l : BASIC), full });
+});
+app.put('/api/jogos/config', goalRoute((req) => games.configure(req.body || {})));
+app.post('/api/jogos/modo', goalRoute((req) => games.setMode(req.body?.modo)));
+app.post('/api/jogos/limpar-monstros', goalRoute(() => games.clearMobs()));
+app.post('/api/jogos/limpar-fila', goalRoute(() => games.clearQueue()));
+app.post('/api/jogos/acoes', goalRoute((req) => games.create(req.body)));
+app.put('/api/jogos/acoes/:id', goalRoute((req) => games.update(req.params.id, req.body)));
+app.delete('/api/jogos/acoes/:id', goalRoute((req) => { games.remove(req.params.id); }));
+app.post('/api/jogos/acoes/:id/testar', goalRoute((req) => { games.test(req.params.id, simulate('chat').user); }));
+// O mod que vai na pasta "mods" do Minecraft.
+app.get('/mod/:file', (req, res) => {
+  if (!/^tiksoda-[\w.-]+\.jar$/.test(req.params.file)) return res.status(404).end();
+  res.download(path.join(ROOT, 'public/mod', req.params.file), (err) => { if (err && !res.headersSent) res.status(404).end(); });
+});
+
 // ---------- testes ----------
 // Chat falso contínuo, só no overlay do chat.
 app.post('/api/chat-falso', (req, res) => {
@@ -419,10 +444,17 @@ app.post('/api/test/:type', (req, res) => {
 
 // ---------- WebSocket para painel e overlays ----------
 const server = createServer(app);
-const wss = new WebSocketServer({ server, path: '/ws' });
-// O ws repassa os erros do servidor. Sem isto, "porta ocupada" derrubava o tratamento
-// lá de baixo e deixava um processo preso, sem janela.
-wss.on('error', () => {});
+const wss = new WebSocketServer({ noServer: true }); // painel e overlays
+const gameWss = new WebSocketServer({ noServer: true, maxPayload: 8 * 1024 * 1024 }); // o mod do jogo
+server.on('upgrade', (req, socket, head) => {
+  socket.on('error', () => {});
+  const where = req.url.split('?')[0];
+  // Navegador sempre manda "Origin"; o mod, não. Assim nenhum site se passa pelo jogo.
+  const to = where === '/ws' ? wss : where === '/jogo' && !req.headers.origin ? gameWss : null;
+  if (!to) return socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
+  to.handleUpgrade(req, socket, head, (ws) => to.emit('connection', ws, req));
+});
+gameWss.on('connection', (ws) => games.attach(ws));
 
 function broadcast(msg) {
   const text = JSON.stringify(msg);
@@ -446,6 +478,7 @@ function publish(event) {
   for (const play of actions.match(event, likesBefore, session.data.totals.likes)) {
     broadcast({ kind: 'play', play });
   }
+  games.handle(event, likesBefore, session.data.totals.likes);
   for (const play of members.handle(event)) broadcast({ kind: 'member', play });
   // Durante um combo o presente chega várias vezes; guarda só o final no histórico.
   if (!event.streaking && event.type !== 'like' && event.type !== 'member') {
@@ -458,7 +491,7 @@ function publish(event) {
 wss.on('connection', (socket) => {
   socket.send(JSON.stringify({
     kind: 'hello', status: live.status, recent,
-    rankings: session.rankings(), monthly: monthly.rankings(), goals: goals.publicList(), wheels: wheels.list(), music: spotify.publicState(), auction: auction.publicState(), chatTest: chatTest.running,
+    rankings: session.rankings(), monthly: monthly.rankings(), goals: goals.publicList(), wheels: wheels.list(), music: spotify.publicState(), auction: auction.publicState(), chatTest: chatTest.running, games: games.publicState(),
   }));
 });
 
@@ -487,6 +520,9 @@ tts.on('speak', (item) => broadcast({ kind: 'tts', item }));
 tts.on('log', (log) => broadcast({ kind: 'tts-log', log: { ...log, at: Date.now() } }));
 chatTest.on('state', (on) => broadcast({ kind: 'chat-test', on }));
 chatTest.on('event', (event) => { gifts.complete(event); broadcast({ kind: 'chat-test', on: true, event }); });
+games.on('state', (state) => broadcast({ kind: 'games', games: state }));
+games.on('done', (done) => broadcast({ kind: 'game-done', done }));
+games.on('lists', () => broadcast({ kind: 'game-lists' }));
 auction.on('state', (state) => broadcast({ kind: 'auction', auction: state }));
 auction.on('bid', (bid) => broadcast({ kind: 'auction-bid', bid }));
 spotify.on('state', (music) => broadcast({ kind: 'music', music }));

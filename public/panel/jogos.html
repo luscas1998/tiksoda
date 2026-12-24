@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TikSoda · Jogos</title>
+<link rel="icon" href="/shared/icon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="256x256" href="/shared/icon.png">
+<link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="acoes.css">
+<link rel="stylesheet" href="tts.css">
+<link rel="stylesheet" href="musica.css">
+<style>#thing { width: 100%; } #form .row input[type=number], #config .row input { flex: none; width: 100px; }</style>
+</head>
+<body data-page="jogos" data-title="Jogos" data-sub="Os presentes da live fazem coisas no seu Minecraft.">
+<script src="shell.js"></script>
+
+<main class="acoes musica">
+  <div class="col">
+  <section class="card">
+    <div class="feed-head"><h2>Minecraft</h2><a class="button secondary small" href="/mod/tiksoda-neoforge-1.21.1.jar" download data-dica="Coloque o arquivo na pasta mods do seu Minecraft 1.21.1 com NeoForge e abra o jogo. No Modrinth: abra o perfil, menu de três pontos, Open folder, pasta mods.">⬇ Baixar mod</a></div>
+    <p class="dica">Conecta sozinho quando você entra num mundo, com o TikSoda aberto no mesmo PC. Use uma cópia do seu mundo na live.</p>
+    <div class="sp-account"><span class="sp-dot" id="dot"></span><div><b id="state">…</b><span id="acc-plan" class="hint"></span></div></div>
+    <div class="row wrap" style="margin-top:12px">
+      <button type="button" id="toggle" data-dica="Pausado, as ações esperam na fila."></button>
+      <button type="button" class="danger" id="stop" data-dica="Esvazia a fila, tira os monstros da live do mundo e ignora novas ações até você continuar.">■ Parar tudo</button>
+      <button type="button" class="secondary" id="clear-mobs">Tirar monstros</button>
+      <button type="button" class="secondary" id="clear-queue">Limpar fila</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 id="form-title">Nova ação</h2>
+    <form id="form" class="form">
+      <div class="field">
+        <span class="label">Quando</span>
+        <select id="trigger" aria-label="Quando">
+          <option value="gift">Receber um presente</option>
+          <option value="coins">Qualquer presente a partir de…</option>
+          <option value="likes">A cada tantos likes</option>
+          <option value="follow">Alguém seguir</option>
+          <option value="share">Alguém compartilhar</option>
+          <option value="chat">Alguém escrever no chat</option>
+        </select>
+        <p class="dica">Presente com ação própria não conta na faixa de moedas. Entre as faixas, vale a mais alta. No chat, cada pessoa pode usar um comando a cada 30 segundos.</p>
+      </div>
+      <details class="pick" data-for="gift" id="pick">
+        <summary><span class="chosen-gift" id="gift-chosen">Escolher presente</span></summary>
+        <input id="gift-search" placeholder="Buscar presente…" autocomplete="off">
+        <div id="gift-grid" class="gift-grid"></div>
+      </details>
+      <div class="row" data-for="coins"><input id="coins" type="number" min="1" value="10" aria-label="Moedas"><span>moedas</span></div>
+      <div class="row" data-for="likes"><input id="likes" type="number" min="1" value="100" aria-label="Likes"><span>likes</span></div>
+      <input data-for="chat" id="word" maxlength="40" placeholder="!zumbi" aria-label="Palavra do chat">
+      <label class="check" data-for="gift coins"><input type="checkbox" id="each" checked> Multiplicar pelo combo</label>
+
+      <div class="field">
+        <span class="label">No jogo</span>
+        <select id="action" aria-label="No jogo">
+          <option value="mob">Aparece monstro ou animal</option>
+          <option value="item">Ganho um item</option>
+          <option value="efeito">Recebo um efeito</option>
+          <option value="tnt">TNT acesa</option>
+          <option value="raio">Raio</option>
+          <option value="fogos">Fogos de artifício</option>
+          <option value="cura">Vida e fome cheias</option>
+          <option value="tempo">Muda a hora ou o clima</option>
+          <option value="comando">Comando do Minecraft</option>
+        </select>
+        <p class="dica">A lista completa, com os seus mods, aparece depois que o jogo conecta pela primeira vez. Monstros nascem com o nome de quem mandou.</p>
+      </div>
+      <div data-act="mob item efeito"><input id="thing" list="things" autocomplete="off" aria-label="Qual"><datalist id="things"></datalist></div>
+      <div class="row" data-act="mob item tnt raio fogos"><input id="count" type="number" min="1" max="64" value="1" aria-label="Quantidade"><span>por vez</span></div>
+      <div class="row wrap" data-act="efeito"><input id="seconds" type="number" min="1" max="600" value="15" aria-label="Segundos"><span>segundos, nível</span><input id="level" type="number" min="1" max="10" value="1" aria-label="Nível"></div>
+      <select data-act="tempo" id="time" aria-label="Hora ou clima"><option value="noite">Anoitecer</option><option value="dia">Amanhecer</option><option value="tempestade">Tempestade</option><option value="chuva">Chuva</option><option value="sol">Tempo limpo</option></select>
+      <div class="field" data-act="comando"><span class="label">Comando</span><input id="command" maxlength="250" placeholder="give @s minecraft:cake"><p class="dica">Roda em você (@s), com o poder de um bloco de comando. {nome} vira o @ de quem mandou.</p></div>
+
+      <label data-dica="Aparece no overlay e no jogo. Vazio, usa a própria ação.">Nome (opcional)<input id="name" maxlength="60" placeholder="Ex.: Invasão zumbi"></label>
+      <div class="row wrap">
+        <button type="submit" id="save">Salvar</button>
+        <button type="button" class="secondary" id="cancel" hidden>Cancelar</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Limites</h2>
+    <form id="config" class="form">
+      <div class="row"><input id="interval" type="number" min="0.2" max="30" step="0.1" aria-label="Intervalo"><span data-dica="Tempo entre uma ação e outra.">segundos entre ações</span></div>
+      <div class="row"><input id="maxMobs" type="number" min="1" max="100" aria-label="Máximo de monstros"><span data-dica="Cheio, os próximos esperam na fila até sobrar lugar.">monstros da live ao mesmo tempo</span></div>
+      <div class="row"><input id="life" type="number" min="0" max="60" aria-label="Minutos"><span data-dica="Depois desse tempo o monstro some sozinho. 0 = não some.">minutos até o monstro sumir</span></div>
+      <label class="check" data-dica="Creeper, TNT e raio vindos da live não quebram nem queimam. O Wither e outros chefes ainda quebram blocos."><input type="checkbox" id="protect"> Proteger construções</label>
+      <label>Aviso dentro do jogo<select id="show"><option value="chat">No chat</option><option value="titulo">Grande na tela</option><option value="nada">Sem aviso</option></select></label>
+    </form>
+  </section>
+  </div>
+
+  <div class="col">
+  <section class="card">
+    <h2>Suas ações</h2>
+    <ul id="rules" class="rules"></ul>
+  </section>
+  <section class="card">
+    <h2>Fila <span id="queued" class="tag">0</span></h2>
+    <ul id="queue" class="log"></ul>
+  </section>
+  <section class="card">
+    <h2>Últimas</h2>
+    <ul id="log" class="log"></ul>
+  </section>
+  <section class="card">
+    <h2>Overlay</h2>
+    <p class="dica">Mostra ao público o que cada presente faz. Opções no link: <code>?max=8</code> <code>?titulo=Mande no jogo</code> <code>?tamanho=120</code></p>
+    <div class="ov-mini" style="margin-top:0">
+      <div class="row link-row"><input id="link" readonly><button class="secondary small" data-copy>Copiar</button></div>
+      <div class="theme-row">Tema <span id="theme-slot"></span><span class="tag">420 x 600</span></div>
+      <div class="preview" style="width:315px;max-width:100%;height:450px"><iframe id="preview" tabindex="-1" title="Prévia" style="width:420px;height:600px;transform:scale(.75);transform-origin:0 0"></iframe></div>
+    </div>
+  </section>
+  </div>
+</main>
+
+<script type="module" src="jogos.js"></script>
+</body>
+</html>

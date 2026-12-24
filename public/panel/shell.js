@@ -21,6 +21,7 @@
     music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
     users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
     gavel: '<path d="M14 3l7 7M11 6l7 7M12.5 4.5l-5 5 7 7 5-5M10 13l-7 7M13 21h8"/>',
+    game: '<rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 10.5v4M5 12.5h4M15.5 11.5h.01M18 13.5h.01"/>',
     gauge: '<path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/>',
   };
   const icon = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
@@ -35,6 +36,7 @@
     { id: 'metas', href: '/painel/metas.html', icon: 'target', label: 'Metas' },
     { id: 'roleta', href: '/painel/roleta.html', icon: 'wheel', label: 'Roleta' },
     { id: 'leilao', href: '/painel/leilao.html', icon: 'gavel', label: 'Leilão' },
+    { id: 'jogos', href: '/painel/jogos.html', icon: 'game', label: 'Jogos' },
     { id: 'tts', href: '/painel/tts.html', icon: 'voice', label: 'TTS' },
     { id: 'musica', href: '/painel/musica.html', icon: 'music', label: 'Música' },
     { sep: true },

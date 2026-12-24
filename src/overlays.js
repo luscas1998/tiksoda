@@ -151,6 +151,15 @@ export const OVERLAYS = [
     ready: true,
   },
   {
+    slug: 'jogos',
+    name: 'Jogos',
+    description: 'O que cada presente faz no Minecraft. A linha acende com o nome de quem mandou quando a ação acontece. Configure na aba Jogos.',
+    size: '420 x 600',
+    options: 'max=8 · titulo=Mande no jogo · tamanho=120',
+    ready: true,
+    themes: true,
+  },
+  {
     slug: 'midia',
     name: 'Áudio e vídeo das ações',
     description: 'Toca os áudios e vídeos das suas ações (presentes e metas de likes). Configure na aba Ações.',

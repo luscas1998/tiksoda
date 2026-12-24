@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>TikSoda · Jogos</title>
+<link rel="stylesheet" href="/shared/temas.css">
+<script src="/shared/tema.js"></script>
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  body { font-family: var(--ov-font); color: var(--ov-text); font-size: calc(20px * var(--esc, 1)); padding: 10px; box-sizing: border-box; }
+  h1 { font-size: 1.2em; margin: 0 0 .5em; text-align: center; text-shadow: var(--ov-soft-text-shadow); }
+  h1:empty { display: none; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .4em; }
+  li { display: flex; align-items: center; gap: .6em; padding: .35em .7em .35em .4em; background: var(--ov-bg); border: var(--ov-border-w) solid var(--ov-border); border-radius: var(--ov-radius); box-shadow: var(--ov-shadow); text-shadow: var(--ov-text-shadow); position: relative; overflow: hidden; }
+  li img, li .ico { width: 2.1em; height: 2.1em; object-fit: contain; flex: none; display: grid; place-items: center; }
+  .ico { font-size: 1.1em; }
+  .txt { min-width: 0; line-height: 1.2; flex: 1; }
+  .txt b { display: block; overflow-wrap: anywhere; }
+  .txt small { color: var(--ov-muted); font-size: .75em; }
+  li.on { outline: 3px solid var(--ov-gold); animation: pulo .5s ease-out; }
+  li.on small { color: var(--ov-gold); font-weight: 800; }
+  @keyframes pulo { 40% { transform: scale(1.05); } }
+</style>
+</head>
+<body>
+<h1></h1><ul></ul>
+<script type="module">
+  import { connectLive, escapeHtml, formatNumber } from '/shared/live-client.js';
+  // ?max=8  ?titulo=Mande no jogo  ?tamanho=120 (%)  ?tema=neon
+  const params = new URLSearchParams(location.search);
+  const MAX = Math.min(30, Number(params.get('max')) || 8);
+  const PREVIA = params.get('previa') === '1';
+  document.body.style.setProperty('--esc', Math.min(300, Math.max(40, Number(params.get('tamanho')) || 100)) / 100);
+  document.querySelector('h1').textContent = params.get('titulo') || '';
+  const WHEN = { likes: '❤️', follow: '💗', share: '🔁', chat: '💬', coins: '🪙', gift: '🎁' };
+  const when = (t) => ({ gift: () => t.giftName, coins: () => `${formatNumber(t.min)}+ moedas`, likes: () => `${formatNumber(t.amount)} likes`, follow: () => 'Seguir', share: () => 'Compartilhar', chat: () => `Escreva ${t.word}` }[t.type]());
+  let gifts = [], rules = [], shown = '';
+  const ul = document.querySelector('ul');
+  const EXEMPLO = [
+    { id: 'a', label: 'Zumbi', trigger: { type: 'gift', giftId: '5655', giftName: 'Rosa' } }, { id: 'b', label: '3x TNT', trigger: { type: 'coins', min: 100 } },
+    { id: 'c', label: 'Vida cheia', trigger: { type: 'follow' } }, { id: 'd', label: 'Anoitecer', trigger: { type: 'likes', amount: 1000 } }];
+  function draw() {
+    let list = rules.filter((r) => r.enabled);
+    if (!list.length && PREVIA) list = EXEMPLO;
+    const html = list.slice(0, MAX).map((r) => {
+      const t = r.trigger;
+      const g = t.type === 'gift' && gifts.find((x) => (t.giftId ? x.id === t.giftId : x.name === t.giftName));
+      return `<li data-id="${escapeHtml(r.id)}">${g?.image ? `<img src="${escapeHtml(g.image)}" alt="">` : `<span class="ico">${WHEN[t.type]}</span>`}<div class="txt"><b>${escapeHtml(r.label)}</b><small data-t="${escapeHtml(when(t))}">${escapeHtml(when(t))}</small></div></li>`;
+    }).join('');
+    if (html !== shown) { shown = html; ul.innerHTML = html; }
+  }
+  const timers = new Map();
+  function light({ ruleId, user }) {
+    const li = [...ul.children].find((x) => x.dataset.id === ruleId);
+    if (!li) return;
+    const small = li.querySelector('small');
+    small.textContent = user.nickname || user.username;
+    li.classList.remove('on'); void li.offsetWidth; li.classList.add('on');
+    clearTimeout(timers.get(ruleId));
+    timers.set(ruleId, setTimeout(() => { li.classList.remove('on'); small.textContent = small.dataset.t; }, 4000));
+  }
+  gifts = await fetch('/api/gifts').then((r) => r.json()).catch(() => []);
+  const set = (g) => { rules = g?.rules || []; draw(); };
+  connectLive({ onHello: ({ games }) => set(games), onGames: set, onGameDone: light });
+</script>
+</body>
+</html>

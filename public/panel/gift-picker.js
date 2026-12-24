@@ -19,10 +19,8 @@ export function createGiftPicker({ search, grid, empty, chosenLabel, onChange })
     let html = gifts.filter((g) => !q || g.name.toLowerCase().includes(q)).map((g) => tile(g, isSel(g))).join('');
     if (typed && !gifts.some((g) => g.name.toLowerCase() === q)) html += tile({ id: '', name: typed }, isSel({ id: '', name: typed }));
     grid.innerHTML = html;
-    empty.textContent = gifts.length
-      ? `${gifts.length} presentes conhecidos. A lista cresce sozinha conforme chegam presentes nas lives.`
-      : 'A lista está vazia. Clique em "Atualizar lista do TikTok" pra baixar todos os presentes com ícone. O app também aprende sozinho com os presentes que chegam nas lives.';
-    chosenLabel.textContent = chosen ? chosen.giftName : 'nenhum escolhido';
+    empty.textContent = gifts.length ? '' : 'Lista vazia. Clique em "Atualizar lista do TikTok".';
+    chosenLabel.innerHTML = chosen ? `${chosen.image ? `<img src="${escapeHtml(chosen.image)}" alt="">` : ''}${escapeHtml(chosen.giftName)}` : 'nenhum escolhido';
   }
 
   search.addEventListener('input', render);

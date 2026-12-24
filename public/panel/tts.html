@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TikSoda · TTS</title>
+<link rel="icon" href="/shared/icon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="256x256" href="/shared/icon.png">
 <link rel="stylesheet" href="panel.css">
 <link rel="stylesheet" href="acoes.css">
 <link rel="stylesheet" href="tts.css">
@@ -25,7 +27,7 @@
           <label><input type="radio" name="mode" value="todos"> Todos os comentários</label>
         </div>
         <label id="command-field">Comando<input id="command" placeholder="!falar" maxlength="30"></label>
-        <p class="hint" id="command-hint"></p>
+        <p class="dica" id="command-hint"></p>
       </div>
 
       <div class="field">
@@ -38,7 +40,7 @@
       </div>
 
       <label>Como falar<input id="template" maxlength="120" placeholder="{nome} disse: {mensagem}"></label>
-      <p class="hint">Use <code>{nome}</code>, <code>{usuario}</code> e <code>{mensagem}</code>. Só <code>{mensagem}</code> lê o texto puro.</p>
+      <p class="dica">Use <code>{nome}</code>, <code>{usuario}</code> e <code>{mensagem}</code>. Só <code>{mensagem}</code> lê o texto puro.</p>
 
       <div class="grid3">
         <label>Máx. de letras<input id="max-chars" type="number" min="10" max="300"></label>
@@ -64,7 +66,7 @@
           <select id="voice"></select>
           <button type="button" class="secondary small" id="reload-voices" title="Recarregar vozes">⟳</button>
         </div>
-        <p class="hint" id="voice-hint"></p>
+        <p class="dica" id="voice-hint"></p>
         <div class="grid3">
           <label>Velocidade <b id="rate-val"></b><input id="rate" type="range" min="-10" max="10" step="1"></label>
           <label>Volume <b id="volume-val"></b><input id="volume" type="range" min="0" max="100" step="5"></label>
@@ -88,7 +90,7 @@
       <button class="secondary small" id="skip">⏭ Pular o atual</button>
       <button class="secondary small" id="clear">🗑 Limpar fila</button>
     </div>
-    <p class="hint">O som sai no overlay de TTS. Deixe ele aberto (no LIVE Studio ou numa aba) pra ouvir.</p>
+    <p class="dica">O som sai no overlay de TTS. Deixe ele aberto (no LIVE Studio ou numa aba) pra ouvir.</p>
     <div class="ov-mini">
       <div class="row link-row"><input id="link" readonly><button class="secondary small" data-copy>Copiar</button></div>
       <div class="theme-row">Tema <span id="theme-slot"></span></div>

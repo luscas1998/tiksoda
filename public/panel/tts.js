@@ -31,7 +31,7 @@ async function loadVoices() {
         $('voice-hint').textContent = voices.some((v) => v.lang.startsWith('pt'))
           ? 'Vozes instaladas no seu Windows.'
           : 'Não achei voz em português no Windows. Instale em Configurações → Hora e idioma → Fala → Adicionar vozes.';
-      } catch (err) { $('voice-hint').textContent = err.message; }
+      } catch (err) { toast(err.message, 'err'); }
     }
   } else {
     voices = speechSynthesis.getVoices().map((v) => ({ name: v.name, lang: v.lang }));

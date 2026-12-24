@@ -43,8 +43,29 @@
   .barra .trilho { flex: 1; height: calc(5px * var(--s)); border-radius: 99px; background: var(--ov-track); overflow: hidden; }
   .barra .cheio { height: 100%; width: 0; background: linear-gradient(90deg, var(--ov-accent), var(--ov-accent-2)); border-radius: 99px; }
   .sem-barra .barra { display: none; }
-  .votos { position: absolute; top: 8px; right: 10px; font-size: calc(12px * var(--s)); font-weight: 800; background: var(--ov-accent); color: #fff; padding: 2px 8px; border-radius: 99px; display: none; }
-  .votos.on { display: block; animation: pulsa .6s ease-out; }
+  /* Votação do !pular */
+  .votos, .escudo, .oferta { width: calc(520px * var(--s)); max-width: 100%; box-sizing: border-box; text-shadow: var(--ov-text-shadow); }
+  .votos, .escudo {
+    display: flex; align-items: center; gap: calc(10px * var(--s)); background: var(--ov-bg); border: var(--ov-border-w) solid var(--ov-border);
+    border-radius: var(--ov-radius); padding: calc(7px * var(--s)) calc(12px * var(--s)); font-size: calc(15px * var(--s)); font-weight: 700;
+  }
+  .votos[hidden], .escudo[hidden], .oferta[hidden] { display: none; }
+  .votos.pulsa { animation: pulsa .5s ease-out; }
+  .votos .cmd { color: var(--ov-accent); white-space: nowrap; }
+  .votos .bolas { display: flex; gap: calc(5px * var(--s)); flex: 1; }
+  .votos .bolas i { width: calc(13px * var(--s)); height: calc(13px * var(--s)); border-radius: 50%; background: var(--ov-track); flex: none; }
+  .votos .bolas i.on { background: var(--ov-accent); }
+  .votos .bolas .trilho { flex: 1; align-self: center; height: calc(8px * var(--s)); border-radius: 99px; background: var(--ov-track); overflow: hidden; }
+  .votos .bolas .trilho b { display: block; height: 100%; background: var(--ov-accent); }
+  .votos .faltam { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  /* Música protegida por presente */
+  .escudo { border: calc(2px * var(--s)) solid var(--ov-gold); }
+  .escudo .ic { font-size: calc(24px * var(--s)); }
+  .escudo .t { flex: 1; min-width: 0; display: grid; }
+  .escudo .t b { color: var(--ov-gold); text-transform: uppercase; letter-spacing: .04em; }
+  .escudo .t span { font-size: calc(13px * var(--s)); }
+  .escudo .conta { font-size: calc(24px * var(--s)); font-weight: 800; color: var(--ov-gold); font-variant-numeric: tabular-nums; }
+  .protegida .card { border: calc(2px * var(--s)) solid var(--ov-gold); }
   .aviso {
     display: flex; align-items: center; gap: 10px; width: calc(520px * var(--s)); max-width: 100%; box-sizing: border-box;
     background: var(--ov-bg-strong); border: var(--ov-border-w) solid var(--ov-border); border-radius: var(--ov-radius); box-shadow: var(--ov-shadow);
@@ -56,13 +77,24 @@
   .aviso b { color: var(--ov-accent); }
   .aviso .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fila { width: calc(520px * var(--s)); max-width: 100%; display: grid; gap: 4px; }
-  .fila div { background: var(--ov-bg); border-radius: calc(var(--ov-radius) * .6); padding: calc(5px * var(--s)) calc(10px * var(--s)); font-size: calc(14px * var(--s)); text-shadow: var(--ov-text-shadow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .fila small { color: var(--ov-gold); font-weight: 700; }
-  .fila .n { color: var(--ov-accent-2); font-weight: 800; margin-right: 6px; }
+  .fila > div {
+    display: flex; align-items: center; gap: calc(8px * var(--s)); background: var(--ov-bg); border-radius: calc(var(--ov-radius) * .6);
+    padding: calc(5px * var(--s)) calc(10px * var(--s)); font-size: calc(14px * var(--s)); text-shadow: var(--ov-text-shadow);
+    border-left: calc(4px * var(--s)) solid transparent; box-sizing: border-box; min-width: 0;
+  }
+  .fila > div.nv1, .fila > div.nv2 { border-left-color: var(--ov-gold); }
+  .fila .n { color: var(--ov-accent-2); font-weight: 800; flex: none; }
+  .fila .m { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fila .q { flex: none; max-width: 42%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ov-gold); font-weight: 700; font-size: calc(13px * var(--s)); }
+  .fila .mais { justify-content: center; color: var(--ov-muted); font-size: calc(12px * var(--s)); padding-block: calc(3px * var(--s)); }
+  .oferta { display: grid; gap: calc(3px * var(--s)); background: var(--ov-bg); border-radius: calc(var(--ov-radius) * .6); padding: calc(6px * var(--s)) calc(12px * var(--s)); font-size: calc(15px * var(--s)); font-weight: 700; }
+  .oferta img { height: calc(28px * var(--s)); vertical-align: middle; }
+  .oferta b { color: var(--ov-gold); }
+  #avisos { display: grid; gap: calc(6px * var(--s)); }
   @keyframes eq { from { height: 25%; } to { height: 100%; } }
   @keyframes rola { from { transform: translateX(0); } to { transform: translateX(-100%); } }
   @keyframes troca { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
-  @keyframes pulsa { from { transform: scale(1.4); } to { transform: scale(1); } }
+  @keyframes pulsa { from { filter: brightness(1.9); transform: scale(1.02); } to { filter: none; transform: none; } }
   @keyframes entra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
   @keyframes sai { to { opacity: 0; transform: translateY(-6px); } }
 </style>
@@ -78,21 +110,28 @@
       <div class="pedido" id="pedido"></div>
       <div class="barra"><span id="t-atual">0:00</span><div class="trilho"><div class="cheio" id="cheio"></div></div><span id="t-total">0:00</span></div>
     </div>
-    <span class="votos" id="votos"></span>
   </div>
-  <div class="fila" id="fila"></div>
+  <div class="escudo" id="escudo" hidden><span class="ic">🛡️</span><span class="t"><b>Música protegida</b><span id="escudo-txt"></span></span><span class="conta" id="escudo-conta"></span></div>
+  <div class="votos" id="votos" hidden><span class="cmd" id="v-cmd"></span><span class="bolas" id="v-bolas"></span><span class="faltam" id="v-faltam"></span></div>
   <div id="avisos"></div>
+  <div class="fila" id="fila"></div>
+  <div class="oferta" id="oferta" hidden></div>
 </div>
 <script type="module">
   import { connectLive, escapeHtml } from '/shared/live-client.js';
+  import { tocarSom, configurarSons, sonsDoLink } from '/shared/sons.js';
 
   // Mostra a música do Spotify. Conecte o Spotify na aba Música do painel.
   // Opções: ?capa=0 · ?pedido=0 (sem "pedido por") · ?barra=0 · ?avisos=0 (sem aviso de pedido novo)
-  //         ?fila=3 (mostra os próximos 3 pedidos) · ?pausada=0 (some quando pausa) · ?tamanho=120 (%) · ?tema=neon
+  //         ?votos=0 (sem a votação) · ?oferta=0 (sem a linha do presente) · ?sons=0 · ?volume=70 · ?fila=3 (próximos pedidos; 0 esconde) · ?pausada=0 (some quando pausa) · ?tamanho=120 (%) · ?tema=neon
   const params = new URLSearchParams(location.search);
   const PREVIA = params.get('previa') === '1';
   const AVISOS = params.get('avisos') !== '0';
-  const FILA = Math.min(10, Math.max(0, Number(params.get('fila')) || 0));
+  const FILA = Math.min(10, Math.max(0, Number(params.get('fila') ?? 3) || 0));
+  const VOTOS = params.get('votos') !== '0';
+  const volumeNoLink = sonsDoLink(params);
+  const som = (nome) => { if (estado?.sounds?.[nome] !== false) tocarSom(nome); };
+  const OFERTA = params.get('oferta') !== '0';
   const PAUSADA = params.get('pausada') !== '0';
   const tam = Math.min(300, Math.max(40, Number(params.get('tamanho')) || 100));
   document.body.style.setProperty('--s', tam / 100);
@@ -117,7 +156,8 @@
     now = n;
     const show = n && (n.isPlaying || PAUSADA);
     card.classList.toggle('off', !show);
-    if (!n) return;
+    estado = music;
+    if (!n) { renderVotos(); return; }
     card.classList.toggle('paused', !n.isPlaying);
     $('estado').textContent = n.isPlaying ? 'Tocando agora' : 'Pausado';
     if (trocou) {
@@ -135,13 +175,47 @@
         if (over) el.style.setProperty('--rola', `${Math.max(8, el.scrollWidth / 40)}s`);
       });
     }
-    const v = music?.votes;
-    $('votos').classList.toggle('on', !!(v && v.count > 0 && v.needed > 1));
-    if (v && v.count > 0) $('votos').textContent = `⏭ ${v.count}/${v.needed}`;
+    estado = music;
+    if (music && !volumeNoLink) configurarSons({ volume: music.soundVolume });
+    renderVotos();
     if (FILA) {
-      const list = (music?.pending || []).slice(0, FILA);
-      $('fila').innerHTML = list.map((p, i) => `<div><span class="n">${i + 1}</span>${escapeHtml(p.name)} · ${escapeHtml(p.artists)}${p.user ? ` <small>@${escapeHtml(p.user.nickname || p.user.username)}</small>` : ''}</div>`).join('');
+      const todos = music?.pending || [];
+      const mais = todos.length - FILA;
+      $('fila').innerHTML = todos.slice(0, FILA).map((p, i) => `<div class="nv${p.level || 0}"><span class="n">${i + 1}</span>${selo(p.level)}<span class="m">${escapeHtml(p.name)} · ${escapeHtml(p.artists)}</span>${p.user ? `<span class="q">${escapeHtml(nome(p.user))}</span>` : ''}</div>`).join('')
+        + (mais > 0 ? `<div class="mais">+ ${mais} na fila</div>` : '');
     }
+    const g = music?.offer?.prioGift;
+    $('oferta').hidden = !OFERTA || !g;
+    if (g) $('oferta').innerHTML = `<span>${g.image ? `<img src="${escapeHtml(g.image)}" alt="">` : '🎁'} <b>${escapeHtml(g.giftName)}</b> = sua música fura a fila ⭐</span>`;
+  }
+
+  let estado = null;
+  const nome = (u) => u?.nickname || u?.username || 'Alguém';
+  const selo = (nv) => (nv === 2 ? '<span>🛡️</span>' : nv === 1 ? '<span>⭐</span>' : '');
+  const posicao = () => (now ? now.progressMs + (now.isPlaying ? Date.now() - now.at : 0) : 0);
+
+  // Protegida: mostra a contagem no lugar da votação. Depois, os votos voltam sozinhos.
+  function renderVotos() {
+    const falta = now?.shieldUntilMs ? now.shieldUntilMs - posicao() : 0;
+    const visivel = !$('card').classList.contains('off');
+    const v = estado?.votes;
+    const protegida = visivel && falta > 0;
+    document.body.classList.toggle('protegida', protegida);
+    $('escudo').hidden = !protegida;
+    if (protegida) {
+      $('escudo-txt').textContent = `${now.requestedBy ? `${nome(now.requestedBy)} mandou presente: ` : ''}${v?.command || '!pular'} não funciona agora`;
+      $('escudo-conta').textContent = fmt(Math.ceil(falta / 1000) * 1000);
+    }
+    const mostra = VOTOS && visivel && !protegida && !!v?.open;
+    $('votos').hidden = !mostra;
+    if (!mostra) return;
+    const faltam = Math.max(0, v.needed - v.count);
+    $('v-cmd').textContent = `⏭ ${v.command}`;
+    const html = v.needed <= 10
+      ? Array.from({ length: v.needed }, (_, i) => `<i class="${i < v.count ? 'on' : ''}"></i>`).join('')
+      : `<span class="trilho"><b style="width:${(v.count / v.needed) * 100}%"></b></span>`;
+    if ($('v-bolas').innerHTML !== html) $('v-bolas').innerHTML = html;
+    $('v-faltam').textContent = faltam ? `${faltam === 1 ? 'falta 1 voto' : `faltam ${faltam} votos`}` : 'pulando…';
   }
 
   // A barra anda sozinha entre as atualizações (o app só pergunta ao Spotify a cada poucos segundos).
@@ -151,24 +225,56 @@
       $('t-atual').textContent = fmt(ms);
       $('cheio').style.width = `${now.durationMs ? (ms / now.durationMs) * 100 : 0}%`;
     }
+    renderVotos();
     setTimeout(tick, 500);
   }
-  tick();
 
-  function aviso(req) {
-    if (!AVISOS || !req.user) return;
+  // No máximo 2 avisos por vez, pra não empurrar a fila pra fora da tela numa enxurrada de votos.
+  function mostrar(html, image) {
+    if (!AVISOS) return;
     const el = document.createElement('div');
     el.className = 'aviso';
-    el.innerHTML = `<span class="mini" style="${req.image ? `background-image:url('${escapeHtml(req.image)}')` : ''}"></span><span class="t"><b>${escapeHtml(req.user.nickname || req.user.username)}</b> pediu ${escapeHtml(req.name)} · ${escapeHtml(req.artists)}</span>`;
+    el.innerHTML = `${image ? `<span class="mini" style="background-image:url('${escapeHtml(image)}')"></span>` : ''}<span class="t">${html}</span>`;
     $('avisos').appendChild(el);
+    while ($('avisos').children.length > 2) $('avisos').firstChild.remove();
     setTimeout(() => { el.classList.add('sai'); setTimeout(() => el.remove(), 400); }, 5000);
   }
+  const quem = (u) => `<b>${escapeHtml(nome(u))}</b>`;
 
+  function aviso(req) {
+    som('pedido');
+    if (req.user) mostrar(`${quem(req.user)} pediu ${escapeHtml(req.name)} · ${escapeHtml(req.artists)}`, req.image);
+  }
+
+  function avisoVoto(v) {
+    if (!v.blocked) som(v.done ? 'pular' : 'voto');
+    if (v.blocked) return mostrar(`🛡️ ${quem(v.user)} tentou pular, mas está protegida`);
+    const fim = v.byMod ? ' · moderador' : ` (${v.count}/${v.needed})`;
+    mostrar(`⏭ ${quem(v.user)} votou pular${fim}${v.done ? ' · pulando!' : ''}`);
+    const el = $('votos');
+    el.classList.remove('pulsa'); void el.offsetWidth; el.classList.add('pulsa');
+  }
+
+  function avisoPresente(b) {
+    som(b.kind.includes('protegida') ? 'especial' : 'furafila');
+    const musica = b.track ? escapeHtml(b.track.name) : '';
+    const cmd = escapeHtml(estado?.offer?.command || '!musica');
+    mostrar({
+      prioridade: `⭐ ${quem(b.user)} furou a fila com ${musica}`,
+      protegida: `🛡️ ${quem(b.user)} protegeu ${musica} por ${fmt(b.seconds * 1000)}`,
+      guardou: `⭐ ${quem(b.user)} ganhou um fura-fila! Peça com ${cmd}`,
+      'guardou-protegida': `🛡️ ${quem(b.user)} ganhou proteção! Peça com ${cmd}`,
+    }[b.kind] || '');
+  }
+
+  tick();
   render(null);
   connectLive({
     onHello: ({ music }) => render(music),
     onMusic: render,
     onMusicRequest: aviso,
+    onMusicVote: avisoVoto,
+    onMusicBoost: avisoPresente,
   });
 </script>
 </body>

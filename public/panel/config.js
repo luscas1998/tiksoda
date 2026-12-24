@@ -16,6 +16,7 @@ async function load() {
   $('my-username').value = mensal.myUsername || '';
   $('auto-connect').checked = cfg.autoConnect;
   $('auto-retry').checked = cfg.autoRetry;
+  $('auto-close').checked = cfg.autoClose;
   $('ver').textContent = `TikSoda ${info.version}${info.packaged ? ' (app do Windows)' : ''}`;
   $('data-dir').textContent = info.dataDir;
 }
@@ -30,9 +31,9 @@ $('f-my').addEventListener('submit', async (e) => {
   await api('/api/mensal/meu-usuario', { method: 'POST', body: JSON.stringify({ username: $('my-username').value }) });
   toast('@ do ranking do mês salvo.');
 });
-for (const id of ['auto-connect', 'auto-retry']) {
+for (const id of ['auto-connect', 'auto-retry', 'auto-close']) {
   $(id).addEventListener('change', async () => {
-    await api('/api/config', { method: 'PUT', body: JSON.stringify({ autoConnect: $('auto-connect').checked, autoRetry: $('auto-retry').checked }) });
+    await api('/api/config', { method: 'PUT', body: JSON.stringify({ autoConnect: $('auto-connect').checked, autoRetry: $('auto-retry').checked, autoClose: $('auto-close').checked }) });
     toast('Preferência salva.');
   });
 }

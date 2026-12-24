@@ -133,6 +133,23 @@ button:active, .button:active { transform: scale(.97); }
 button:disabled { opacity: .5; cursor: default; transform: none; }
 button.small, .button.small { padding: 5px 11px; font-size: 13px; }
 .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+/* Ajuda em pop-up: passe o mouse no nome da função */
+.dica { display: none !important; }
+.tem-dica { cursor: help; width: fit-content; max-width: 100%; }
+.tem-dica::after, h1[data-dica]::after {
+  content: "i"; display: inline-grid; place-items: center; width: 14px; height: 14px; margin-left: 6px; border-radius: 50%; flex: none; vertical-align: .1em;
+  border: 1.5px solid var(--faint); color: var(--faint); font: italic 700 10px/1 Georgia, serif; -webkit-text-fill-color: currentColor; transition: color .15s, border-color .15s;
+}
+.tem-dica:hover::after, h1[data-dica]:hover::after, .tem-dica:focus-visible::after { color: var(--accent-2); border-color: var(--accent-2); }
+.tem-dica:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; border-radius: 4px; }
+h1[data-dica] { cursor: help; width: fit-content; }
+.setting .txt b.tem-dica { display: block; }
+.dica-pop {
+  position: fixed; z-index: 80; max-width: min(340px, calc(100vw - 16px)); padding: 10px 13px; border-radius: 12px; background: #26263a; border: 1px solid var(--line-2);
+  box-shadow: 0 14px 34px rgba(0,0,0,.55); font-size: 13px; line-height: 1.5; color: var(--text); font-weight: 400; animation: fade .12s both; pointer-events: none;
+}
+.dica-pop p { margin: 0; }
+.dica-pop p + p { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line-2); }
 code { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; }
 .tag { font-size: 11px; background: var(--card-2); color: var(--muted); border-radius: 6px; padding: 1px 7px; font-weight: 600; border: 1px solid var(--line); }
 [hidden] { display: none !important; }
@@ -292,3 +309,4 @@ code { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; backg
 
 /* Animações desligadas em Configurações */
 .no-anim *, .no-anim *::before, .no-anim *::after { animation: none !important; transition: none !important; }
+.ov-name { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }

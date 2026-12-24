@@ -2,8 +2,8 @@ import express from 'express';
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import http from 'node:http';
-import { ROOT, DATA_DIR, PACKAGED, setupLog, openPanel, openFolder, shortcutsSupported, shortcutExists, setShortcut } from './app.js';
+import { ROOT, DATA_DIR, PACKAGED, VERSION, PORT, PANEL_URL, OPEN_PANEL, openPanel, openFolder, shortcutsSupported, shortcutExists, setShortcut } from './app.js';
+import { watchIdle } from './instance.js';
 import { WebSocketServer } from 'ws';
 import { LiveManager } from './live.js';
 import { simulate, simulateCombo } from './simulate.js';
@@ -18,12 +18,9 @@ import { importTikTokGifts } from './giftImport.js';
 import { TextToSpeech } from './tts.js';
 import { Wheels } from './wheels.js';
 import { Spotify } from './spotify.js';
+import { Auction } from './auction.js';
 
-setupLog();
-const VERSION = '0.7.0';
-const OPEN_PANEL = PACKAGED || process.argv.includes('--abrir');
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
-const PORT = Number(process.env.PORT) || 3330;
 
 // ---------- configuração salva em disco ----------
 function loadConfig() {
@@ -31,7 +28,8 @@ function loadConfig() {
 }
 // username: o @ da live (fica salvo até você trocar)
 // autoConnect: conectar sozinho quando o app abre · autoRetry: esperar a live começar / reconectar se cair
-function publicConfig() { return { autoConnect: true, autoRetry: true, ...loadConfig() }; }
+// autoClose: fechar o app quando não tem painel, overlay nem live (só no .exe)
+function publicConfig() { return { autoConnect: true, autoRetry: true, autoClose: true, ...loadConfig() }; }
 function saveConfig(patch) {
   const cfg = { ...loadConfig(), ...patch };
   if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
@@ -40,10 +38,13 @@ function saveConfig(patch) {
 }
 
 // ---------- servidor web ----------
+let idle = null;
 const app = express();
 app.use(express.json());
+app.use((_req, _res, next) => { idle?.touch(); next(); }); // alguém usando: adia o fechar sozinho
 app.use('/shared', express.static(path.join(ROOT, 'public/shared')));
 app.use('/painel', express.static(path.join(ROOT, 'public/panel')));
+app.get('/favicon.ico', (_req, res) => res.sendFile(path.join(ROOT, 'public/shared/icon.ico')));
 app.get('/', (_req, res) => res.redirect('/painel/'));
 
 // Cada meta de presente tem seu próprio link.
@@ -67,6 +68,7 @@ const monthly = new MonthlyRanking(DATA_DIR);
 const tts = new TextToSpeech(DATA_DIR);
 const wheels = new Wheels(DATA_DIR, media);
 const spotify = new Spotify(DATA_DIR, PORT);
+const auction = new Auction(DATA_DIR);
 let config = loadConfig();
 live.autoRetry = publicConfig().autoRetry;
 
@@ -93,6 +95,7 @@ app.put('/api/config', (req, res) => {
   if ('username' in b) patch.username = String(b.username || '').replace(/^@/, '').trim().slice(0, 60);
   if ('autoConnect' in b) patch.autoConnect = !!b.autoConnect;
   if ('autoRetry' in b) patch.autoRetry = !!b.autoRetry;
+  if ('autoClose' in b) patch.autoClose = !!b.autoClose;
   config = saveConfig(patch);
   live.autoRetry = publicConfig().autoRetry;
   res.json(publicConfig());
@@ -331,8 +334,30 @@ app.post('/api/spotify/pedir', async (req, res) => {
   res.json(await spotify.request(text));
 });
 app.post('/api/spotify/limpar-pedidos', (_req, res) => { spotify.clearRequests(); res.json({ ok: true }); });
+app.post('/api/spotify/fila/:uid/:acao(furar|proteger|remover)', (req, res) => {
+  try { spotify.edit(req.params.uid, req.params.acao); res.json({ ok: true }); } catch (err) { res.status(400).json({ error: err.message }); }
+});
 app.post('/api/spotify/:acao(tocar|pausar|proxima|anterior)', async (req, res) => {
   try { await spotify.control(req.params.acao); res.json({ ok: true }); } catch (err) { res.status(400).json({ error: err.message }); }
+});
+
+// ---------- Leilão ----------
+const auctionRoute = (fn) => (req, res) => {
+  try { fn(req); res.json(auction.publicState()); } catch (err) { res.status(400).json({ error: err.message }); }
+};
+app.get('/api/leilao', auctionRoute(() => {}));
+app.put('/api/leilao', auctionRoute((req) => auction.configure(req.body || {})));
+app.post('/api/leilao/iniciar', auctionRoute((req) => auction.start(req.body || {})));
+app.post('/api/leilao/encerrar', auctionRoute(() => auction.end()));
+app.post('/api/leilao/limpar', auctionRoute(() => auction.clear()));
+// Lance de mentira: entra só no leilão, não mexe em ranking, metas nem fila.
+app.post('/api/leilao/teste', auctionRoute(() => auction.handle({ ...simulate('gift'), totalCoins: 1 + Math.floor(Math.random() * 100) })));
+
+// Mostra a comemoração do overlay Especial (e toca o som) sem mexer na fila.
+app.post('/api/spotify/testar-especial', (_req, res) => {
+  const { user } = simulate('chat');
+  broadcast({ kind: 'music-boost', boost: { kind: 'protegida', user, track: { name: 'Música de teste', artists: 'TikSoda' }, seconds: spotify.config.superSeconds, test: true } });
+  res.json({ ok: true });
 });
 
 // ---------- testes ----------
@@ -353,6 +378,9 @@ app.post('/api/test/:type', (req, res) => {
 // ---------- WebSocket para painel e overlays ----------
 const server = createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });
+// O ws repassa os erros do servidor. Sem isto, "porta ocupada" derrubava o tratamento
+// lá de baixo e deixava um processo preso, sem janela.
+wss.on('error', () => {});
 
 function broadcast(msg) {
   const text = JSON.stringify(msg);
@@ -370,6 +398,7 @@ function publish(event) {
   tts.handle(event, coinsOf);
   wheels.handle(event, coinsOf);
   spotify.handle(event, coinsOf);
+  auction.handle(event);
   if (isMyLive() && !event.simulated) monthly.record(event);
   for (const play of actions.match(event, likesBefore, session.data.totals.likes)) {
     broadcast({ kind: 'play', play });
@@ -385,19 +414,21 @@ function publish(event) {
 wss.on('connection', (socket) => {
   socket.send(JSON.stringify({
     kind: 'hello', status: live.status, recent,
-    rankings: session.rankings(), monthly: monthly.rankings(), goals: goals.publicList(), wheels: wheels.list(), music: spotify.publicState(),
+    rankings: session.rankings(), monthly: monthly.rankings(), goals: goals.publicList(), wheels: wheels.list(), music: spotify.publicState(), auction: auction.publicState(),
   }));
 });
 
 live.on('event', publish);
+let lastLive = 0; // última vez conectado: queda rápida no meio da live não fecha o app
 live.on('status', (status) => {
   // Pico de espectadores da live.
   const t = session.data.totals;
   if (status.state === 'conectado' && (status.viewers || 0) > (t.peakViewers || 0)) { t.peakViewers = status.viewers; session.touch(); }
   if (status.state === 'conectado') {
+    lastLive = Date.now();
     const newLive = status.roomId && session.data.roomId !== status.roomId;
     session.ensureRoom(status.roomId);
-    if (newLive) goals.resetForNewLive();
+    if (newLive) { goals.resetForNewLive(); spotify.resetForNewLive(); }
     // Primeira conexão bem-sucedida: assume que é a sua live (dá pra trocar no painel).
     if (!config.myUsername) config = saveConfig({ myUsername: status.username });
   }
@@ -408,8 +439,12 @@ monthly.on('rankings', (rankings) => broadcast({ kind: 'monthly', rankings }));
 goals.on('change', () => broadcast({ kind: 'goals', goals: goals.publicList() }));
 tts.on('speak', (item) => broadcast({ kind: 'tts', item }));
 tts.on('log', (log) => broadcast({ kind: 'tts-log', log: { ...log, at: Date.now() } }));
+auction.on('state', (state) => broadcast({ kind: 'auction', auction: state }));
+auction.on('bid', (bid) => broadcast({ kind: 'auction-bid', bid }));
 spotify.on('state', (music) => broadcast({ kind: 'music', music }));
 spotify.on('request', (request) => broadcast({ kind: 'music-request', request }));
+spotify.on('vote', (vote) => broadcast({ kind: 'music-vote', vote }));
+spotify.on('boost', (boost) => broadcast({ kind: 'music-boost', boost }));
 spotify.on('log', (log) => broadcast({ kind: 'music-log', log }));
 wheels.on('change', (list) => broadcast({ kind: 'wheels', wheels: list }));
 wheels.on('spin', (spin, option, w) => {
@@ -429,15 +464,13 @@ goals.on('complete', (g) => {
 });
 
 function shutdown() {
-  session.flush(); monthly.flush();
+  session.flush(); monthly.flush(); spotify.flush();
   try { goals.store.save(); } catch { /* sem disco */ }
   live.disconnect().finally(() => process.exit(0));
   setTimeout(() => process.exit(0), 1500);
 }
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
-
-const PANEL_URL = `http://localhost:${PORT}/painel/`;
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log('');
@@ -447,6 +480,19 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log('  Deixe esta janela aberta durante a live.');
   console.log('');
   if (OPEN_PANEL) openPanel(PANEL_URL);
+  // Fechou o painel e nenhum overlay está em uso: o app fecha sozinho depois de 1 minuto.
+  const graceMs = Number(process.env.TIKSODA_FECHAR_MS) || (PACKAGED ? 60_000 : 0);
+  if (graceMs) {
+    idle = watchIdle({
+      graceMs,
+      firstMs: Number(process.env.TIKSODA_FECHAR_MS) || undefined,
+      inUse: () => {
+        if (live.status.state === 'conectado') lastLive = Date.now();
+        return !publicConfig().autoClose || auction.run.phase !== 'parado' || wss.clients.size > 0 || Date.now() - lastLive < 5 * 60_000;
+      },
+      onIdle: () => { console.log('Sem painel, overlay nem live: fechando.'); shutdown(); },
+    });
+  }
   // Conecta sozinho no @ salvo.
   const cfg = publicConfig();
   if (cfg.autoConnect && cfg.username) live.connect(cfg.username).catch((err) => console.error(err));
@@ -454,22 +500,12 @@ server.listen(PORT, '127.0.0.1', () => {
 
 server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') {
-    // Já tem um TikSoda aberto? Então só mostra o painel dele.
-    http.get(`http://127.0.0.1:${PORT}/api/status`, (res) => {
-      if (res.statusCode === 200) {
-        if (OPEN_PANEL) openPanel(PANEL_URL);
-        console.log('O TikSoda já está aberto.');
-        setTimeout(() => process.exit(0), 1500);
-      } else {
-        console.error(`A porta ${PORT} está sendo usada por outro programa.`);
-        process.exit(1);
-      }
-      res.resume();
-    }).on('error', () => {
-      console.error(`A porta ${PORT} está sendo usada por outro programa.`);
-      process.exit(1);
-    });
+    // Dois abertos quase juntos: o outro ganhou a porta, então só mostra o painel dele.
+    console.error(`A porta ${PORT} já está em uso.`);
+    if (OPEN_PANEL) openPanel(PANEL_URL);
+    setTimeout(() => process.exit(1), 1500);
     return;
   }
-  throw err;
+  console.error(err);
+  process.exit(1);
 });

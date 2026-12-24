@@ -129,8 +129,7 @@ function renderWheels() {
             <button class="secondary small" data-del>Apagar</button>
           </div>
           <div class="row link-row"><input readonly value="${linkFor(w)}"><button class="secondary small" data-copy>Copiar</button></div>
-          <div class="theme-row">Tema ${themeSelect(themes[w.id] || '')}</div>
-          <p class="hint">Tamanho sugerido: 500 x 600. Opções: <code>?tamanho=420</code> <code>?sempre=1</code> (não esconde)</p>
+          <div class="theme-row">Tema ${themeSelect(themes[w.id] || '')}<span class="tag tem-dica" tabindex="0" data-dica="Tamanho sugerido. Opções no link: ?tamanho=420 · ?sempre=1 (não esconde)">500 x 600</span></div>
         </div>
       </div>
     </li>`).join('') : '<li class="empty-msg">Nenhuma roleta ainda. Crie a primeira ao lado.</li>';

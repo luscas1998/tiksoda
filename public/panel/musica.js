@@ -1,4 +1,6 @@
 import { connectLive, escapeHtml } from '/shared/live-client.js';
+import { createGiftPicker, setupGiftRefresh } from './gift-picker.js';
+import { tocarSom, configurarSons } from '/shared/sons.js';
 import { themeSelect, withTheme, previewOf, overlayBase } from './temas.js';
 
 const $ = (id) => document.getElementById(id);
@@ -39,9 +41,32 @@ document.addEventListener('change', (e) => {
 
 let cfg = {};
 
+// Escolher um presente já salva e fecha a lista.
+const fecharE = (id) => () => { $(id).open = false; save('Presente salvo.'); };
+const picker = createGiftPicker({
+  search: $('gift-search'), grid: $('gift-grid'), empty: $('gift-empty'), chosenLabel: $('super-chosen'), onChange: fecharE('super-pick'),
+});
+const prioPicker = createGiftPicker({
+  search: $('prio-search'), grid: $('prio-grid'), empty: $('prio-empty'), chosenLabel: $('prio-chosen'), onChange: fecharE('prio-pick'),
+});
+const loadGifts = () => api('/api/gifts').then((g) => { picker.setGifts(g); prioPicker.setGifts(g); }).catch(() => {});
+setupGiftRefresh($('gift-refresh'), $('gift-msg'), loadGifts);
+
+const SONS = [['pedido', 'Música pedida'], ['voto', 'Voto pra pular'], ['pular', 'Música pulada'], ['furafila', 'Furou a fila'], ['especial', 'Presente especial']];
+$('sounds').innerHTML = SONS.map(([k, l]) => `<div><label class="check"><input type="checkbox" data-som="${k}"> ${l}</label><button type="button" class="ghost small" data-ouvir="${k}" title="Ouvir">▶</button></div>`).join('');
+$('sounds').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ouvir]');
+  if (!b) return;
+  configurarSons({ volume: $('sound-volume').value });
+  tocarSom(b.dataset.ouvir);
+});
+// Enter na busca de presente não pode salvar o formulário sem querer.
+for (const id of ['gift-search', 'prio-search']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+
 function sync() {
   const cmd = $('command').value.trim() || '!musica';
-  $('command-hint').innerHTML = `No chat: <code>${escapeHtml(cmd)} nome da música</code> ou <code>${escapeHtml(cmd)} artista - música</code>. Link do Spotify também funciona. Entra na fila, sem cortar a que está tocando.`;
+  $('command-hint').innerHTML = `No chat: <code>${escapeHtml(cmd)} nome da música</code> ou <code>${escapeHtml(cmd)} artista - música</code>. Link do Spotify também funciona. Entra na fila, sem cortar outro pedido.`;
+  $('sound-val').textContent = `${$('sound-volume').value}%`;
   const skip = $('skip-command').value.trim() || '!pular';
   const votes = Number($('skip-votes').value) || 1;
   $('skip-hint').innerHTML = votes <= 1
@@ -72,6 +97,14 @@ function fill(c) {
   setWho('skipWho', c.skipWho);
   $('mods-skip').checked = c.modsSkip;
   $('only-requested').checked = c.onlyRequestedSkip;
+  $('prio-enabled').checked = c.prioEnabled;
+  prioPicker.value = c.prioGift;
+  $('prio-double').checked = c.prioDoubleVotes;
+  $('super-enabled').checked = c.superEnabled;
+  $('super-seconds').value = c.superSeconds;
+  picker.value = c.superGift;
+  document.querySelectorAll('[data-som]').forEach((i) => { i.checked = c.sounds[i.dataset.som]; });
+  $('sound-volume').value = c.soundVolume;
   if (!$('client-id').value) $('client-id').value = c.clientId || '';
   sync();
 }
@@ -96,6 +129,14 @@ function collect() {
     skipWho: getWho('skipWho'),
     modsSkip: $('mods-skip').checked,
     onlyRequestedSkip: $('only-requested').checked,
+    prioEnabled: $('prio-enabled').checked,
+    prioGift: prioPicker.value,
+    prioDoubleVotes: $('prio-double').checked,
+    superEnabled: $('super-enabled').checked,
+    superSeconds: Number($('super-seconds').value),
+    superGift: picker.value,
+    sounds: Object.fromEntries([...document.querySelectorAll('[data-som]')].map((i) => [i.dataset.som, i.checked])),
+    soundVolume: Number($('sound-volume').value),
   };
 }
 
@@ -129,6 +170,16 @@ $('logout').addEventListener('click', async () => {
 });
 
 // ---------- estado ----------
+function filaBotoes(p) {
+  const b = (acao, icone, titulo) => `<button type="button" class="secondary small" data-fila="${acao}" data-uid="${escapeHtml(p.uid)}" title="${titulo}">${icone}</button>`;
+  return `<span class="q-btns">${p.sent ? '<small>toca em seguida</small>' : ''}${!p.level && !p.sent ? b('furar', '⭐', 'Furar a fila') : ''}${p.level !== 2 ? b('proteger', '🛡️', 'Topo da fila e sem pular') : ''}${p.sent ? '' : b('remover', '✖', 'Tirar da fila')}</span>`;
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-fila]');
+  if (!b) return;
+  try { await api(`/api/spotify/fila/${b.dataset.uid}/${b.dataset.fila}`, { method: 'POST' }); } catch (err) { toast(err.message, 'err'); }
+});
+
 function render(m) {
   if (!m) return;
   $('conn-on').hidden = !m.connected;
@@ -156,7 +207,7 @@ function render(m) {
 
   const q = m.pending || [];
   $('queue').innerHTML = q.length
-    ? q.map((p, i) => `<li>${i + 1}. ${p.image ? `<img src="${escapeHtml(p.image)}" alt="">` : ''}<span class="track">${escapeHtml(p.name)}</span> · ${escapeHtml(p.artists)} ${p.user ? `<b>(${escapeHtml(p.user.nickname || p.user.username)})</b>` : '<b>(painel)</b>'}</li>`).join('')
+    ? q.map((p, i) => `<li class="q-item nv${p.level || 0}">${i + 1}. ${['', '⭐ ', '🛡️ '][p.level || 0]}${p.image ? `<img src="${escapeHtml(p.image)}" alt="">` : ''}<span class="track">${escapeHtml(p.name)}</span> · ${escapeHtml(p.artists)} ${p.user ? `<b>(${escapeHtml(p.user.nickname || p.user.username)})</b>` : '<b>(painel)</b>'}${filaBotoes(p)}</li>`).join('')
     : '<li class="empty-msg">Nenhum pedido esperando.</li>';
 }
 
@@ -186,7 +237,7 @@ $('theme-slot').addEventListener('change', (e) => setLink(e.target.value));
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-copy]');
   if (!b) return;
-  const input = b.parentElement.querySelector('input');
+  const input = b.parentElement.querySelector('input[readonly]');
   try { await navigator.clipboard.writeText(input.value); } catch { input.select(); document.execCommand('copy'); }
   b.textContent = 'Copiado!'; setTimeout(() => (b.textContent = 'Copiar'), 1500);
 });
@@ -199,8 +250,9 @@ function addLog(l) {
   li.className = l.ok ? '' : 'skip';
   const time = new Date(l.at || Date.now()).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const who = l.user ? `<b>${escapeHtml(l.user.nickname || l.user.username)}</b>` : '<b>Painel</b>';
-  const what = l.skip ? 'pular' : (l.track ? `<span class="track">${escapeHtml(l.track.name)}</span> · ${escapeHtml(l.track.artists)}` : `"${escapeHtml(l.query)}"`);
-  const icon = l.skip ? '⏭' : (l.ok ? '🎵' : '🚫');
+  const BOOST = { prioridade: 'furou a fila', protegida: 'protegeu', guardou: 'ganhou um fura-fila', 'guardou-protegida': 'ganhou proteção' };
+  const what = l.boost ? `${BOOST[l.boost]} ${escapeHtml(l.track?.name || '')}` : l.skip ? 'pular' : (l.track ? `<span class="track">${escapeHtml(l.track.name)}</span> · ${escapeHtml(l.track.artists)}` : `"${escapeHtml(l.query)}"`);
+  const icon = l.boost ? '🎁' : l.skip ? '⏭' : (l.ok ? '🎵' : '🚫');
   li.innerHTML = `<time>${time}</time>${icon} ${who}: ${what}${l.reason ? ` <span class="why">(${escapeHtml(l.reason)})</span>` : ''}`;
   ul.prepend(li);
   while (ul.children.length > 60) ul.lastChild.remove();
@@ -209,10 +261,12 @@ function addLog(l) {
 // ---------- carregar ----------
 const info = await api('/api/status');
 base = `${overlayBase(info.port)}/overlay/musica`;
+$('especial-link').value = `${overlayBase(info.port)}/overlay/especial`;
 setLink('');
 const data = await api('/api/spotify');
 $('redirect').value = data.redirectUri;
 fill(data.config);
+loadGifts();
 render(data);
 (data.history || []).forEach(addLog);
 if (new URLSearchParams(location.search).get('spotify') === 'ok') toast('Spotify conectado!');

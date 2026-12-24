@@ -3,10 +3,12 @@
 // Passos: junta o código num arquivo só (esbuild), baixa o Node base do pkg,
 // coloca ícone, nome e versão nele, tira a janela preta (modo janela) e empacota.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as ResEdit from 'resedit';
+import { build } from 'esbuild';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pkgJson = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
@@ -14,25 +16,31 @@ const VERSION = pkgJson.version;
 const NODE = 'node22';
 const BUILD = path.join(ROOT, 'build');
 const DIST = path.join(ROOT, 'dist');
-const bin = (name) => path.join(ROOT, 'node_modules', '.bin', process.platform === 'win32' ? `${name}.cmd` : name);
-const run = (cmd, args, env = {}) => execFileSync(cmd, args, { cwd: ROOT, stdio: 'inherit', env: { ...process.env, ...env }, shell: process.platform === 'win32' });
+// Roda a ferramenta pelo próprio Node, sem shell: funciona igual no Windows e no Linux.
+const require = createRequire(import.meta.url);
+function run(tool, args, env = {}) {
+  const file = require.resolve(`${tool}/package.json`);
+  const { bin } = JSON.parse(readFileSync(file, 'utf8'));
+  const script = path.join(path.dirname(file), typeof bin === 'string' ? bin : Object.values(bin)[0]);
+  execFileSync(process.execPath, [script, ...args], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, ...env } });
+}
 
 mkdirSync(BUILD, { recursive: true });
 mkdirSync(DIST, { recursive: true });
 
 console.log('1/4 Juntando o código…');
-run(bin('esbuild'), [
-  'src/server.js', '--bundle', '--platform=node', '--format=cjs', '--target=node22', '--minify-syntax',
-  `--outfile=${path.join(BUILD, 'tiksoda.cjs')}`,
-  '--define:import.meta.url=__tiksoda_url',
-  "--banner:js=var __tiksoda_url = require('url').pathToFileURL(__filename).href;",
-  '--log-level=warning',
-]);
+await build({
+  absWorkingDir: ROOT, entryPoints: ['src/main.js'], bundle: true, platform: 'node', format: 'cjs', target: 'node22', minifySyntax: true,
+  outfile: path.join(BUILD, 'tiksoda.cjs'),
+  define: { 'import.meta.url': '__tiksoda_url' },
+  banner: { js: "var __tiksoda_url = require('url').pathToFileURL(__filename).href;" },
+  logLevel: 'warning',
+});
 
 console.log('2/4 Baixando o Node base…');
 const cache = path.join(BUILD, 'pkg-cache');
-run(bin('pkg-fetch'), ['-n', NODE, '-p', 'win', '-a', 'x64'], { PKG_CACHE_PATH: cache });
-const fetched = execFileSync('find', [cache, '-name', 'fetched-*-win-x64', '-type', 'f']).toString().trim().split('\n').filter(Boolean).pop();
+run('@yao-pkg/pkg-fetch', ['-n', NODE, '-p', 'win', '-a', 'x64'], { PKG_CACHE_PATH: cache });
+const fetched = readdirSync(cache, { recursive: true }).filter((f) => /fetched-.*-win-x64$/.test(f)).map((f) => path.join(cache, f)).pop();
 if (!fetched) throw new Error('Node base não encontrado no cache do pkg.');
 
 console.log('3/4 Ícone, nome e versão…');
@@ -61,6 +69,6 @@ writeFileSync(patched, base);
 console.log('4/4 Empacotando…');
 const out = path.join(DIST, 'TikSoda.exe');
 if (existsSync(out)) rmSync(out);
-run(bin('pkg'), [path.join(BUILD, 'tiksoda.cjs'), '--config', 'pkg.config.json', '--no-bytecode', '--public-packages', '*', '--public', '--targets', `${NODE}-win-x64`, '--output', out, '--compress', 'Brotli'],
+run('@yao-pkg/pkg', [path.join(BUILD, 'tiksoda.cjs'), '--config', 'pkg.config.json', '--no-bytecode', '--public-packages', '*', '--public', '--targets', `${NODE}-win-x64`, '--output', out, '--compress', 'Brotli'],
   { PKG_NODE_PATH: patched, PKG_CACHE_PATH: cache });
 console.log(`Pronto: ${out}`);

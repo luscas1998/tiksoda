@@ -8,6 +8,11 @@ import os from 'node:os';
 // ou pelo TikSoda.exe.
 
 export const PACKAGED = !!process.pkg;
+export const VERSION = '0.9.0';
+export const PORT = Number(process.env.PORT) || 3330;
+export const PANEL_URL = `http://localhost:${PORT}/painel/`;
+// TIKSODA_SEM_PAINEL=1 não abre janela (usado nos testes).
+export const OPEN_PANEL = (PACKAGED || process.argv.includes('--abrir')) && process.env.TIKSODA_SEM_PAINEL !== '1';
 
 // Pasta do código (public/, src/). No .exe fica dentro do próprio executável.
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');

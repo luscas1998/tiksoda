@@ -34,9 +34,7 @@ function renderGifts() {
     html += giftTile({ id: '', name: typed }, chosenGift && !chosenGift.giftId && chosenGift.giftName === typed);
   }
   $('gift-grid').innerHTML = html;
-  $('gift-empty').textContent = gifts.length
-    ? `${gifts.length} presentes conhecidos. A lista cresce sozinha conforme chegam presentes nas lives.`
-    : 'A lista está vazia. Clique em "Atualizar lista do TikTok" pra baixar todos os presentes com ícone. O app também aprende sozinho com os presentes que chegam nas lives.';
+  $('gift-empty').textContent = gifts.length ? '' : 'Lista vazia. Clique em "Atualizar lista do TikTok".';
   $('gift-chosen').textContent = chosenGift ? chosenGift.giftName : 'nenhum escolhido';
 }
 

@@ -11,7 +11,7 @@ App local para lives do TikTok: overlays, rankings e ações por presente. Roda 
 3. O painel abre numa janela própria. Digite o seu @ uma vez: ele fica salvo e o app conecta sozinho toda vez que abrir (e espera a live começar, se ainda não estiver no ar).
 4. Em **Configurações** dá pra criar atalho na área de trabalho, no menu Iniciar e abrir junto com o Windows.
 
-O app não tem janela preta. Pra fechar, use o botão **Fechar** no menu lateral do painel. Abrir o exe de novo com ele já rodando só reabre o painel.
+O app não tem janela preta. Pra fechar na hora, use o botão **Fechar** no menu lateral do painel. Se você só fechar a janela, ele fecha sozinho depois de 1 minuto, a não ser que tenha overlay aberto ou live no ar (dá pra desligar em **Configurações → Windows**). Abrir o exe de novo com ele já rodando só reabre o painel; abrir outra versão fecha a antiga e assume o lugar dela.
 
 **Onde ficam os dados:** em `%APPDATA%\TikSoda` (ações, metas, roletas, mídias, rankings). Se preferir tudo junto do exe (pra levar num pendrive), crie uma pasta `data` ao lado do `TikSoda.exe` antes de abrir. **Configurações → Backup** guarda tudo num arquivo pra levar pra outro PC.
 
@@ -148,8 +148,23 @@ O chat pede música no seu Spotify e o overlay `/overlay/musica` mostra o que es
 - **Quem pode pedir:** todo mundo, ou só seguidores, amigos, fã-clube (quem mandou **Heart Me**), assinantes, moderadores ou quem mandou presente na live (pode marcar mais de um).
 - Espera por pessoa, pedidos por pessoa, tamanho da fila, duração máxima, bloquear explícitas, artistas/palavras e usuários bloqueados.
 - **Pular:** `!pular` por votação (ex.: 3 votos; 1 = pula na hora), com filtro de quem vota, moderador pulando direto e opção de só deixar pular música pedida pelo chat.
+- **⭐ Presente que fura a fila:** escolha um presente no painel. Quem mandar passa a música na frente dos pedidos normais. Se ainda não pediu, fica guardado até o fim da live e vale no próximo pedido, sem espera nem limite de fila. Combo de 3 vale por 3 músicas. Música com prioridade precisa do dobro de votos pra pular.
+- **🛡️ Presente especial:** escolha um presente no painel. Quem mandar tem a música mais perto de tocar levada pro topo, e ela toca 1:30 sem aceitar `!pular` (nem de moderador). O ⏭ do painel sempre funciona. O overlay `/overlay/especial` mostra o presente pulsando, com texto em arco-íris (`?texto=Especial`).
+- **🔊 Efeitos sonoros:** pedido, voto, pulo, fura-fila e presente especial. São gerados pelo próprio app (`public/shared/sons.js`), sem áudio de terceiros. Volume e quais tocam ficam no painel; no link, `?sons=0` e `?volume=70`.
+- **Fila:** fica no TikSoda, e a próxima música só vai pro Spotify uns 20 segundos antes de a atual acabar. No painel dá pra furar, proteger ou tirar cada pedido. Fila e fura-filas ficam salvos se o app fechar no meio da live, e zeram em live nova.
 - Controles de tocar/pausar/anterior/próxima e pedido de teste no painel.
-- Opções do overlay: `?capa=0`, `?pedido=0`, `?barra=0`, `?avisos=0` (sem o aviso "Fulano pediu…"), `?fila=3` (mostra os próximos pedidos), `?pausada=0` (some quando pausa), `?tamanho=120`.
+- O overlay mostra a votação do `!pular` (quem votou e quantos faltam), a fila com quem pediu e o que cada presente faz.
+- Opções do overlay: `?capa=0`, `?pedido=0`, `?barra=0`, `?avisos=0` (sem os avisos de pedido, voto e presente), `?votos=0`, `?oferta=0` (sem a linha dos presentes), `?fila=3` (próximos pedidos; 0 esconde), `?pausada=0` (some quando pausa), `?tamanho=120`.
+
+## Leilão (aba Leilão do painel)
+
+Você define o tempo e inicia. Quem mandar mais moedas em presentes até o fim ganha. Overlay: `/overlay/leilao`.
+
+- Começa com 3, 2, 1. Mostra o tempo, o placar e cada lance. Nos últimos 10 segundos fica vermelho, com número gigante e som a cada segundo.
+- Combos contam enquanto sobem. Empate: ganha quem chegou no valor primeiro.
+- Quando o tempo acaba, espera 3 segundos pelos presentes que ainda estão chegando do TikTok, e então mostra o vencedor por 1 minuto.
+- O histórico com vencedor e @ fica no painel. Se o app fechar no meio, o leilão continua ao abrir.
+- Opções do overlay: `?top=5`, `?sons=0`, `?volume=70`, `?tamanho=120`.
 
 ## Ranking mensal
 
@@ -191,6 +206,7 @@ npm run dev        # reinicia sozinho ao salvar
 npm run build:exe  # gera dist/TikSoda.exe (Windows 64 bits, sem precisar de Node no PC)
 ```
 
+- `src/main.js` começo do app (confere se já tem um aberto) e `src/instance.js` abrir/fechar
 - `src/server.js` servidor web, API e WebSocket
 - `src/app.js` pasta de dados, abrir o painel, atalhos do Windows (modo app)
 - `scripts/build-exe.mjs` monta o exe (esbuild + pkg, ícone e sem janela preta)

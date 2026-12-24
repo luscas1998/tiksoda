@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TikSoda · Leilão</title>
+<link rel="icon" href="/shared/icon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="256x256" href="/shared/icon.png">
+<link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="acoes.css">
+<link rel="stylesheet" href="tts.css">
+<link rel="stylesheet" href="musica.css">
+</head>
+<body data-page="leilao" data-title="Leilão" data-sub="Você inicia, o tempo corre e quem mandar mais moedas em presentes até o fim ganha.">
+<script src="shell.js"></script>
+
+<main class="acoes musica">
+  <div class="col">
+  <section class="card">
+    <h2>Novo leilão</h2>
+    <form id="form" class="form">
+      <label>Título<input id="title" maxlength="40" placeholder="Leilão"></label>
+      <label>O que está valendo<input id="prize" maxlength="80" placeholder="Ex.: escolher a próxima música"></label>
+      <p class="dica">Opcional. Aparece no overlay embaixo do título.</p>
+      <div class="field">
+        <span class="label">Tempo</span>
+        <div class="row time-row"><input id="min" type="number" min="0" max="60" aria-label="Minutos"><span>min</span><input id="sec" type="number" min="0" max="59" aria-label="Segundos"><span>s</span></div>
+        <div class="seg" id="presets"><button type="button" class="chip" data-s="60">1 min</button><button type="button" class="chip" data-s="120">2 min</button><button type="button" class="chip" data-s="180">3 min</button><button type="button" class="chip" data-s="300">5 min</button></div>
+        <p class="dica">De 10 segundos a 1 hora. Antes de valer tem um 3, 2, 1. Nos 10 segundos finais o overlay fica vermelho, com contagem grande e som a cada segundo.</p>
+      </div>
+      <div class="row wrap">
+        <button type="submit" id="start">🔨 Iniciar leilão</button>
+        <button type="button" class="secondary" id="end">Encerrar agora</button>
+        <button type="button" class="danger" id="clear">Cancelar</button>
+        <span id="form-msg" class="msg"></span>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="feed-head"><h2>Placar</h2><button type="button" class="secondary small" id="test">🎁 Lance de teste</button></div>
+    <p class="dica">Soma tudo que cada pessoa mandou enquanto vale, inclusive durante combos. Empate: ganha quem chegou no valor primeiro. Quando o tempo acaba, espera 3 segundos pelos presentes que ainda estão chegando do TikTok. O lance de teste só mexe no leilão.</p>
+    <div class="au-now"><b id="phase"></b><span id="clock"></span></div>
+    <ol id="rank" class="rank"></ol>
+  </section>
+  </div>
+
+  <div class="col">
+  <section class="card">
+    <h2>Overlay</h2>
+    <p class="dica">Só aparece na tela com leilão rolando; o vencedor fica 1 minuto. Com o leilão parado, a prévia mostra um exemplo. Opções no link: <code>?top=3</code> <code>?sons=0</code> <code>?volume=50</code> <code>?tamanho=120</code></p>
+    <div class="ov-mini" style="margin-top:0">
+      <div class="row link-row"><input id="link" readonly><button class="secondary small" data-copy>Copiar</button></div>
+      <div class="theme-row">Tema <span id="theme-slot"></span><span class="tag">560 x 720</span></div>
+      <div class="preview au-preview"><iframe id="preview" tabindex="-1" title="Prévia"></iframe></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Últimos leilões</h2>
+    <ul id="history" class="log"></ul>
+  </section>
+  </div>
+</main>
+
+<script type="module" src="leilao.js"></script>
+</body>
+</html>

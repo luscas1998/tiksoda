@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TikSoda · Música</title>
+<link rel="icon" href="/shared/icon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="256x256" href="/shared/icon.png">
 <link rel="stylesheet" href="panel.css">
 <link rel="stylesheet" href="acoes.css">
 <link rel="stylesheet" href="tts.css">
@@ -47,7 +49,7 @@
     </div>
     <form id="form" class="form">
       <label>Comando pra pedir<input id="command" placeholder="!musica" maxlength="30"></label>
-      <p class="hint" id="command-hint"></p>
+      <p class="dica" id="command-hint"></p>
 
       <div class="field">
         <span class="label">Quando tocar o pedido</span>
@@ -55,14 +57,14 @@
           <label><input type="radio" name="play-mode" value="agora"> Na hora (corta a música da playlist)</label>
           <label><input type="radio" name="play-mode" value="fila"> Depois da música atual</label>
         </div>
-        <p class="hint">Um pedido nunca corta outro pedido: se já tem pedido tocando ou esperando, o novo entra na fila logo depois. Quando os pedidos acabam, a sua playlist continua.</p>
+        <p class="dica">Um pedido nunca corta outro pedido: se já tem pedido tocando ou esperando, o novo entra na fila logo depois. Quando os pedidos acabam, a sua playlist continua.</p>
       </div>
 
       <div class="field">
         <span class="label">Quem pode pedir</span>
         <div class="seg who" data-who="who"></div>
         <label class="mincoins" data-for="who">Mínimo de coins já enviados nesta live<input type="number" min="1" id="min-coins"></label>
-        <p class="hint">Marque um ou mais. A pessoa precisa ser de pelo menos um dos grupos. <b>Fã-clube</b> é quem entrou no seu fã-clube mandando o <b>Heart Me</b>.</p>
+        <p class="dica">Marque um ou mais. A pessoa precisa ser de pelo menos um dos grupos. <b>Fã-clube</b> é quem entrou no seu fã-clube mandando o <b>Heart Me</b>.</p>
       </div>
 
       <div class="grid3">
@@ -79,6 +81,44 @@
         <label>Usuários que não podem pedir nem pular (@, separe por vírgula)<textarea id="ignored-users" rows="2"></textarea></label>
       </div>
 
+      <div class="field gift-box">
+        <div class="feed-head">
+          <span class="label">⭐ Presente que fura a fila</span>
+          <label class="check"><span class="switch"><input type="checkbox" id="prio-enabled"><span></span></span></label>
+        </div>
+        <p class="dica">Quem mandar este presente passa a música na frente dos pedidos normais. Se ainda não pediu, fica guardado até o fim da live e vale no próximo pedido, sem espera nem limite de fila. Cada presente vale por uma música (combo de 3 = 3). Entre quem pagou, toca por ordem de chegada.</p>
+        <details class="pick" id="prio-pick"><summary><span class="chosen-gift" id="prio-chosen"></span><span class="hint">trocar</span></summary>
+          <input id="prio-search" placeholder="Buscar ou digitar o nome do presente…" autocomplete="off">
+          <div id="prio-grid" class="gift-grid"></div>
+          <p class="hint" id="prio-empty"></p>
+        </details>
+        <label class="check"><input type="checkbox" id="prio-double"> Precisa do dobro de votos pra pular</label>
+      </div>
+
+      <div class="field gift-box">
+        <div class="feed-head">
+          <span class="label">🛡️ Presente especial</span>
+          <label class="check"><span class="switch"><input type="checkbox" id="super-enabled"><span></span></span></label>
+        </div>
+        <p class="dica">A música da pessoa mais perto de tocar vai pro topo, na frente dos fura-filas, e toca esse tempo sem aceitar o comando de pular, nem de moderador. O ⏭ do painel continua funcionando. Se a música dela já estiver tocando e não tiver outra na fila, protege essa.</p>
+        <details class="pick" id="super-pick"><summary><span class="chosen-gift" id="super-chosen"></span><span class="hint">trocar</span></summary>
+          <input id="gift-search" placeholder="Buscar ou digitar o nome do presente…" autocomplete="off">
+          <div id="gift-grid" class="gift-grid"></div>
+          <p class="hint" id="gift-empty"></p>
+        </details>
+        <label>Segundos sem pular<input id="super-seconds" type="number" min="10" max="600"></label>
+        <div class="row wrap"><input id="especial-link" readonly><button type="button" class="secondary small" data-copy>Copiar</button></div>
+        <p class="dica">O link embaixo é o overlay separado, com o presente pulsando e o texto "Especial". Tamanho: 320 x 320. Pra trocar o texto: <code>?texto=Especial</code>.</p>
+      </div>
+      <div class="row wrap"><button type="button" class="secondary small" id="gift-refresh" data-dica="Baixa todos os presentes do TikTok, com imagem e valor. Precisa estar ao vivo, ou digitar o @ de alguém que esteja. O app também aprende sozinho cada presente que chega nas suas lives.">⟳ Atualizar lista do TikTok</button><span id="gift-msg" class="msg"></span></div>
+
+      <div class="field gift-box">
+        <span class="label">🔊 Efeitos sonoros</span>
+        <p class="dica">Tocam no overlay da música. São criados pelo próprio TikSoda, sem áudio de terceiros. Desmarque os que não quiser e use ▶ pra ouvir aqui.</p>
+        <div class="sound-list" id="sounds"></div>
+        <label>Volume <b id="sound-val"></b><input id="sound-volume" type="range" min="0" max="100" step="5"></label>
+      </div>
+
       <div class="field skip-box">
         <div class="feed-head">
           <span class="label">Pular música pelo chat</span>
@@ -88,7 +128,7 @@
           <label>Comando<input id="skip-command" placeholder="!pular" maxlength="30"></label>
           <label>Votos pra pular<input id="skip-votes" type="number" min="1" max="50"></label>
         </div>
-        <p class="hint" id="skip-hint"></p>
+        <p class="dica" id="skip-hint"></p>
         <span class="label">Quem pode votar</span>
         <div class="seg who" data-who="skipWho"></div>
         <label class="check"><input type="checkbox" id="mods-skip"> Moderador pula na hora, sem votação</label>
@@ -139,7 +179,7 @@
       <button class="secondary small" id="clear">Limpar lista</button>
     </div>
     <ul id="queue" class="log"><li class="empty-msg">Nenhum pedido esperando.</li></ul>
-    <p class="hint">O Spotify não deixa outro app tirar música da fila dele. "Limpar lista" só esquece os pedidos aqui no TikSoda.</p>
+    <p class="dica">⭐ fura a fila · 🛡️ topo e sem pular · ✖ tira da fila. A próxima música vai pro Spotify uns 20 segundos antes de a atual acabar; depois disso não dá mais pra tirar.</p>
     <h2 style="margin-top:18px">Últimos pedidos e votos</h2>
     <ul id="log" class="log"><li class="empty-msg">Nada ainda.</li></ul>
   </section>

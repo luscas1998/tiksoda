@@ -24,5 +24,5 @@ if errorlevel 1 (
 )
 
 
-node src/server.js --abrir
+node src/main.js --abrir
 pause

@@ -8,6 +8,12 @@ import { JsonStore } from './store.js';
 // Usa a API oficial do Spotify com o login da própria conta (PKCE, sem senha
 // guardada no app). Pôr música na fila e pular só funciona com Premium.
 // O login fica salvo em spotify-login.json (fora do backup, de propósito).
+//
+// A fila de pedidos mora aqui, não no Spotify: a API dele não deixa mudar a ordem
+// nem tirar música da fila. Só a próxima é mandada, perto do fim da atual.
+//
+// Dois presentes escolhidos no painel: um fura a fila (nível 1) e o especial põe a
+// música no topo e a protege do !pular (nível 2).
 
 const API = 'https://api.spotify.com/v1';
 const ACCOUNTS = 'https://accounts.spotify.com';
@@ -18,6 +24,12 @@ export const WHO = ['todos', 'seguidor', 'amigo', 'fa', 'assinante', 'moderador'
 const WHO_LABEL = {
   seguidor: 'seguidores', amigo: 'amigos', fa: 'fã-clube (Heart Me)', assinante: 'assinantes', moderador: 'moderadores', presente: 'quem mandou presente',
 };
+
+const NORMAL = 0;
+const PRIORIDADE = 1;
+const PROTEGIDA = 2;
+const LEAD_MS = 20_000;          // manda a próxima pro Spotify quando faltam 20 s
+const RESTORE_MS = 30 * 60_000;  // fila salva há mais tempo que isso não volta ao abrir o app
 
 const DEFAULTS = {
   clientId: '',
@@ -39,6 +51,14 @@ const DEFAULTS = {
   skipVotes: 3,            // votos pra pular (1 = pula na hora)
   modsSkip: true,          // moderador pula direto, sem votação
   onlyRequestedSkip: false, // !pular só vale em música pedida pelo chat
+  prioEnabled: true,       // um presente fura a fila
+  prioGift: null,          // { giftId, giftName, image }
+  prioDoubleVotes: true,   // música com prioridade precisa do dobro de votos pra pular
+  superEnabled: true,      // presente especial: topo da fila + proteção do !pular
+  superGift: null,         // { giftId, giftName, image }
+  superSeconds: 90,        // tempo tocando sem aceitar !pular
+  sounds: { pedido: true, voto: true, pular: true, furafila: true, especial: true }, // efeitos do overlay
+  soundVolume: 70,
 };
 
 const clamp = (n, min, max, def) => {
@@ -52,12 +72,19 @@ const whoList = (v) => {
   const arr = (Array.isArray(v) ? v : [v]).filter((x) => WHO.includes(x));
   return arr.length && !arr.includes('todos') ? arr : ['todos'];
 };
+const giftOf = (g) => {
+  const giftId = String(g?.giftId || '').trim().slice(0, 40);
+  const giftName = String(g?.giftName || '').trim().slice(0, 80);
+  return giftId || giftName ? { giftId, giftName, image: String(g.image || '').slice(0, 500) } : null;
+};
+const keyOf = (user) => String(user?.id || plain(user?.username));
 const b64url = (buf) => buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 function trackOf(t) {
   if (!t) return null;
   return {
     id: t.id,
+    altId: t.linked_from?.id || '',  // o Spotify às vezes toca outra edição da mesma faixa
     uri: t.uri,
     name: t.name || '',
     artists: (t.artists || []).map((a) => a.name).join(', '),
@@ -67,6 +94,8 @@ function trackOf(t) {
     explicit: !!t.explicit,
   };
 }
+
+const sameTrack = (a, b) => a.id === b.id || (!!b.altId && a.id === b.altId) || (a.name === b.name && a.artists === b.artists);
 
 export class Spotify extends EventEmitter {
   constructor(dataDir, port) {
@@ -78,8 +107,16 @@ export class Spotify extends EventEmitter {
     this.pkce = null;             // { verifier, state }
     this.account = null;          // { name, premium }
     this.now = null;              // o que está tocando
-    this.pending = [];            // pedidos do chat esperando tocar
+    this.saved = new JsonStore(dataDir, 'musica-fila.json', {});
+    const fresh = Date.now() - (this.saved.data.at || 0) < RESTORE_MS;
+    this.pending = fresh ? this.saved.data.pending || [] : []; // pedidos esperando tocar, já na ordem
+    this.wallets = this.saved.data.wallets || {};              // presentes de cada pessoa nesta live
+    this.seq = this.pending.length;
+    this.skipJob = null;
+    this.sending = null;
+    this.retryAt = 0;
     this.votes = new Set();       // quem já votou pra pular a música atual
+    this.shieldTries = new Set(); // quem tentou pular a música protegida (avisa uma vez só)
     this.lastByUser = new Map();
     this.chain = Promise.resolve();
     this.pollTimer = null;
@@ -120,6 +157,14 @@ export class Spotify extends EventEmitter {
       modsSkip: c.modsSkip !== false,
       onlyRequestedSkip: !!c.onlyRequestedSkip,
       playMode: c.playMode === 'fila' ? 'fila' : 'agora',
+      prioEnabled: c.prioEnabled !== false,
+      prioGift: giftOf(c.prioGift),
+      prioDoubleVotes: c.prioDoubleVotes !== false,
+      superEnabled: c.superEnabled !== false,
+      superGift: giftOf(c.superGift),
+      superSeconds: clamp(c.superSeconds, 10, 600, 90),
+      sounds: Object.fromEntries(Object.keys(DEFAULTS.sounds).map((k) => [k, c.sounds?.[k] !== false])),
+      soundVolume: clamp(c.soundVolume, 0, 100, 70),
     };
     this.store.save();
     this.emitState();
@@ -132,13 +177,51 @@ export class Spotify extends EventEmitter {
       account: this.account,
       now: this.now,
       pending: this.pending,
-      votes: { count: this.votes.size, needed: this.config.skipVotes },
+      votes: {
+        count: this.votes.size, needed: this.votesNeeded(), command: this.config.skipCommand,
+        open: this.config.skipEnabled && !!this.now && (!this.config.onlyRequestedSkip || !!this.now.requested),
+      },
+      offer: {
+        command: this.config.command,
+        prioGift: this.config.enabled && this.prioOn ? this.config.prioGift : null,
+        gift: this.config.enabled && this.superOn ? this.config.superGift : null,
+        seconds: this.config.superSeconds,
+      },
+      sounds: this.config.sounds,
+      soundVolume: this.config.soundVolume,
       error: this.lastError,
       needsReconnect: this.needsReconnect,
     };
   }
 
-  emitState() { this.emit('state', this.publicState()); }
+  emitState() { this.flush(); this.emit('state', this.publicState()); }
+
+  // Presente é dinheiro da pessoa: fila e fura-filas ficam no disco se o app fechar no meio da live.
+  flush() {
+    if (!this.pending) return;
+    const text = JSON.stringify([this.pending, this.wallets]);
+    if (text === this.lastSaved) return;
+    this.lastSaved = text;
+    this.saved.data = { at: Date.now(), pending: this.pending, wallets: this.wallets };
+    try { this.saved.save(); } catch (err) { console.error('Não consegui salvar a fila de música:', err.message); }
+  }
+
+  resetForNewLive() {
+    this.pending = this.pending.filter((p) => p.sent);
+    this.wallets = {};
+    this.emitState();
+  }
+
+  get prioOn() { return this.config.prioEnabled && !!this.config.prioGift; }
+  get superOn() { return this.config.superEnabled && !!this.config.superGift; }
+
+  votesNeeded() {
+    return this.config.skipVotes * (this.config.prioDoubleVotes && this.now?.level >= PRIORIDADE ? 2 : 1);
+  }
+
+  // Em que ponto da música estamos agora (o Spotify só é consultado a cada poucos segundos).
+  progress() { return this.now ? this.now.progressMs + (this.now.isPlaying ? Date.now() - this.now.at : 0) : 0; }
+  shieldLeft() { return this.now?.shieldUntilMs ? Math.max(0, this.now.shieldUntilMs - this.progress()) : 0; }
 
   // ---------- login ----------
   setClientId(id) {
@@ -291,22 +374,139 @@ export class Spotify extends EventEmitter {
     const changed = !prev || prev.id !== track.id;
     if (changed) {
       this.votes.clear();
+      this.shieldTries.clear();
+      this.skipping = false;
       // Era um pedido do chat? Marca quem pediu e tira da fila de espera.
-      const i = this.pending.findIndex((p) => p.id === track.id);
-      track.requestedBy = i >= 0 ? this.pending[i].user : null;
-      if (i >= 0) this.pending.splice(i, 1);
-      // Pedido que ficou pra trás (pulado no Spotify) some depois de 3 horas.
-      const old = Date.now() - 3 * 3600_000;
-      this.pending = this.pending.filter((p) => p.at > old);
+      const i = this.pending.findIndex((p) => sameTrack(p, track));
+      const req = i >= 0 ? this.pending.splice(i, 1)[0] : null;
+      track.requested = !!req;
+      track.requestedBy = req?.user || null;
+      track.level = req?.level || NORMAL;
+      track.shieldUntilMs = track.level === PROTEGIDA ? this.config.superSeconds * 1000 : 0;
+      if (!req && this.pending[0]?.sent) await this.checkSent();
     } else {
-      track.requestedBy = prev.requestedBy;
+      for (const k of ['requested', 'requestedBy', 'level', 'shieldUntilMs']) track[k] = prev[k];
     }
     const now = { ...track, isPlaying: !!data.is_playing, progressMs: data.progress_ms || 0, at: Date.now() };
     const expected = prev ? prev.progressMs + (prev.isPlaying ? now.at - prev.at : 0) : 0;
     const jump = Math.abs(expected - now.progressMs) > 2500;
     this.now = now;
     if (changed || jump || prev.isPlaying !== now.isPlaying) this.emitState();
+    await this.advance().catch((err) => {
+      this.retryAt = Date.now() + 15_000;
+      this.log({ ok: false, user: this.pending[0]?.user || null, track: this.pending[0], reason: err.message });
+    });
     return now.isPlaying;
+  }
+
+  // ---------- fila ----------
+  // Ordem: a que já foi pro Spotify, protegidas, fura-filas e o resto. Dentro de cada grupo, quem chegou antes.
+  sort() {
+    this.pending.sort((a, b) => (b.sent - a.sent) || (b.level - a.level) || (a.order - b.order));
+  }
+
+  // Manda o primeiro da fila pro Spotify (uma vez só).
+  async sendHead() {
+    if (this.sending) return this.sending;
+    const head = this.pending[0];
+    if (!head || head.sent) return null;
+    head.sent = true; // já trava a posição: presente que chegar agora entra depois dele
+    this.sending = this.api('POST', '/me/player/queue', { query: { uri: head.uri } })
+      .catch((err) => { head.sent = false; this.sort(); throw err; })
+      .finally(() => { this.sending = null; });
+    await this.sending;
+    this.emitState();
+    return head;
+  }
+
+  // A música que mandamos não veio: se sumiu da fila do Spotify, manda de novo depois.
+  async checkSent() {
+    const head = this.pending[0];
+    try {
+      const data = await this.api('GET', '/me/player/queue');
+      if (!(data?.queue || []).some((t) => t && sameTrack(head, trackOf(t)))) { head.sent = false; this.sort(); }
+    } catch { /* tenta na próxima troca de música */ }
+  }
+
+  // Decide se está na hora de tocar o próximo pedido.
+  async advance(force = false) {
+    const now = this.now;
+    if (!this.pending.length || !now?.isPlaying || (!force && Date.now() < this.retryAt)) return;
+    // "Na hora": corta a música da playlist. Pedido nunca corta outro pedido.
+    if (this.config.playMode === 'agora' && !now.requested && !this.pending[0].sent) {
+      if (!(await this.sendHead())) return;
+      await new Promise((r) => setTimeout(r, 400));
+      await this.api('POST', '/me/player/next');
+      setTimeout(() => this.poll().catch(() => {}), 800).unref();
+    } else if (now.durationMs - this.progress() < LEAD_MS) await this.sendHead();
+  }
+
+  // ---------- presentes ----------
+  wallet(user) { return this.wallets[keyOf(user)] || { credits: 0, supers: 0 }; }
+
+  isOf(item, user) { return !!item.user && keyOf(item.user) === keyOf(user); }
+
+  boost(item, level) {
+    if (item.level >= level) return;
+    item.level = level;
+    item.order = ++this.seq;
+    this.sort();
+  }
+
+  // Protege a música que já está tocando, contando do ponto em que ela está.
+  shieldNow() {
+    this.now.level = PROTEGIDA;
+    this.now.shieldUntilMs = Math.max(this.now.shieldUntilMs || 0, this.progress() + this.config.superSeconds * 1000);
+    this.votes.clear();
+    this.shieldTries.clear();
+  }
+
+  gift(ev) {
+    const c = this.config;
+    const user = ev.user;
+    if (ev.streaking || !keyOf(user) || !c.enabled || list(c.ignoredUsers).includes(plain(user.username))) return null;
+    const is = (g) => (g.giftId ? g.giftId === String(ev.giftId) : plain(g.giftName) === plain(ev.giftName));
+    const special = this.superOn && is(c.superGift);
+    if (!special && !(this.prioOn && is(c.prioGift))) return null;
+    const w = { ...this.wallet(user) };
+    w[special ? 'supers' : 'credits'] += Math.max(1, ev.repeatCount || 1); // combo de 3 = 3
+    this.wallets[keyOf(user)] = w;
+
+    const notice = (kind, track) => {
+      this.emit('boost', { kind, user, giftName: ev.giftName, giftImage: ev.giftImage || '', track: track && { name: track.name, artists: track.artists }, seconds: c.superSeconds });
+      this.log({ ok: true, boost: kind, user, track: track || null });
+    };
+    const before = w.supers + w.credits;
+    // Especial: na música da pessoa mais perto de tocar; sem nenhuma na fila, na dela que está tocando.
+    while (special && w.supers > 0) {
+      const item = this.pending.find((p) => this.isOf(p, user) && p.level < PROTEGIDA);
+      if (item) this.boost(item, PROTEGIDA);
+      else if (this.now?.requestedBy && keyOf(this.now.requestedBy) === keyOf(user) && !this.shieldLeft()) this.shieldNow();
+      else break;
+      w.supers -= 1;
+      notice('protegida', item || this.now);
+    }
+    while (!special && w.credits > 0) {
+      const item = this.pending.find((p) => this.isOf(p, user) && p.level === NORMAL && !p.sent);
+      if (!item) break;
+      this.boost(item, PRIORIDADE);
+      w.credits -= 1;
+      notice('prioridade', item);
+    }
+    if (before === w.supers + w.credits) notice(special ? 'guardou-protegida' : 'guardou', null);
+    this.emitState();
+    return true;
+  }
+
+  // Botões do painel em cada pedido da fila.
+  edit(uid, action) {
+    const item = this.pending.find((p) => p.uid === uid);
+    if (!item) throw new Error('Esse pedido não está mais na fila.');
+    if (action === 'remover') {
+      if (item.sent) throw new Error('Essa já foi pro Spotify e vai tocar em seguida.');
+      this.pending = this.pending.filter((p) => p !== item);
+    } else this.boost(item, action === 'proteger' ? PROTEGIDA : PRIORIDADE);
+    this.emitState();
   }
 
   // ---------- controles do painel ----------
@@ -319,11 +519,14 @@ export class Spotify extends EventEmitter {
     };
     const r = routes[action];
     if (!r) throw new Error('Ação desconhecida.');
+    // Com pedido esperando, a próxima tem que ser ele, não a da playlist.
+    if (action === 'proxima' && this.pending.length) await this.sendHead();
     await this.api(r[0], r[1]);
-    setTimeout(() => this.poll().catch(() => {}), 600);
+    setTimeout(() => this.poll().catch(() => {}), 600).unref();
   }
 
-  clearRequests() { this.pending = []; this.emitState(); }
+  // A que já foi pro Spotify continua: ela vai tocar de qualquer jeito.
+  clearRequests() { this.pending = this.pending.filter((p) => p.sent); this.emitState(); }
 
   // ---------- chat ----------
   allowed(user, who, coinsOf) {
@@ -343,7 +546,10 @@ export class Spotify extends EventEmitter {
   }
 
   handle(ev, coinsOf) {
-    if (ev.type !== 'chat' || !this.connected) return null;
+    // Vale mesmo se o login do Spotify caiu: a pessoa já pagou, o fura-fila fica guardado.
+    if (ev.type === 'gift') return this.config.clientId ? this.gift(ev) : null;
+    if (!this.connected) return null;
+    if (ev.type !== 'chat') return null;
     const c = this.config;
     const text = String(ev.comment || '').trim();
     const [first] = text.split(/\s+/);
@@ -363,9 +569,12 @@ export class Spotify extends EventEmitter {
     const c = this.config;
     const user = ev?.user || null;
     const fail = (reason, track = null) => this.log({ ok: false, user, query, track, reason });
-    if (user) {
+    if (user && list(c.ignoredUsers).includes(plain(user.username))) return fail('usuário ignorado');
+    if (this.account && !this.account.premium) return fail('precisa de Spotify Premium');
+    // Quem tem fura-fila guardado não passa por espera, limite nem "quem pode pedir".
+    const paid = () => (!user ? NORMAL : this.superOn && this.wallet(user).supers > 0 ? PROTEGIDA : this.prioOn && this.wallet(user).credits > 0 ? PRIORIDADE : NORMAL);
+    if (user && !paid()) {
       const who = plain(user.username);
-      if (list(c.ignoredUsers).includes(who)) return fail('usuário ignorado');
       if (!this.allowed(user, c.who, coinsOf)) return fail(`só ${this.whoText(c.who)} podem pedir`);
       const key = user.id || who;
       const last = this.lastByUser.get(key) || 0;
@@ -376,7 +585,7 @@ export class Spotify extends EventEmitter {
         return fail(`já tem ${c.maxPerUser} pedido(s) na fila`);
       }
     }
-    if (this.pending.length >= c.maxQueue) return fail('fila de pedidos cheia');
+    if (!paid() && this.pending.length >= c.maxQueue) return fail('fila de pedidos cheia');
 
     let track;
     try {
@@ -392,27 +601,34 @@ export class Spotify extends EventEmitter {
     if (!track) return fail('não achei essa música');
     const why = this.blockReason(track);
     if (why) return fail(why, track);
-    if (this.now?.id === track.id) return fail('já está tocando', track);
-    if (this.pending.some((p) => p.id === track.id)) return fail('já está na fila', track);
+    if (this.now && sameTrack(this.now, track)) return fail('já está tocando', track);
+    if (this.pending.some((p) => sameTrack(p, track))) return fail('já está na fila', track);
 
-    // Modo "tocar na hora": se agora toca música da sua playlist (não um pedido) e não tem
-    // outro pedido esperando, põe na fila e pula pra ela. Pedido nunca corta outro pedido.
-    const playNow = c.playMode === 'agora' && !this.now?.requestedBy && this.pending.length === 0;
-    try {
-      await this.api('POST', '/me/player/queue', { query: { uri: track.uri } });
-      if (playNow) {
-        await new Promise((r) => setTimeout(r, 400));
-        await this.api('POST', '/me/player/next');
-        setTimeout(() => this.poll().catch(() => {}), 800);
+    const level = paid();
+    const pay = (n) => {
+      if (!level) return;
+      const w = { ...this.wallet(user) };
+      w[level === PROTEGIDA ? 'supers' : 'credits'] += n;
+      this.wallets[keyOf(user)] = w;
+    };
+    const req = { ...track, uid: randomBytes(6).toString('hex'), user, at: Date.now(), level, order: ++this.seq, sent: false };
+    pay(-1);
+    this.pending.push(req);
+    this.sort();
+    try { await this.advance(true); } catch (err) {
+      // Só recusa se foi este pedido que o Spotify não aceitou; os outros continuam esperando.
+      if (this.pending[0] === req && !req.sent) {
+        this.pending.shift();
+        pay(1);
+        this.emitState();
+        return fail(err.message, track);
       }
-    } catch (err) { return fail(err.message, track); }
+    }
 
     if (user) {
       this.lastByUser.set(user.id || plain(user.username), Date.now());
       if (this.lastByUser.size > 2000) this.lastByUser.clear();
     }
-    const req = { ...track, user, at: Date.now() };
-    this.pending.push(req);
     this.emit('request', req);
     this.emitState();
     return this.log({ ok: true, user, query, track });
@@ -436,21 +652,34 @@ export class Spotify extends EventEmitter {
     const fail = (reason) => this.log({ ok: false, skip: true, user, reason });
     if (!this.now) return fail('nada tocando');
     if (list(c.ignoredUsers).includes(plain(user?.username))) return fail('usuário ignorado');
+    if (this.skipping) return null;
     const mod = c.modsSkip && user?.roles?.moderador;
+    const left = this.shieldLeft();
+    if (left > 0) {
+      const secs = Math.ceil(left / 1000);
+      if (!this.shieldTries.has(keyOf(user))) {
+        this.shieldTries.add(keyOf(user));
+        this.emit('vote', { user, blocked: true, seconds: secs });
+      }
+      return fail(`música protegida por mais ${secs} s`);
+    }
     if (!mod && !this.allowed(user, c.skipWho, coinsOf)) return fail(`só ${this.whoText(c.skipWho)} podem pular`);
     if (!mod && c.onlyRequestedSkip && !this.now.requestedBy) return fail('só dá pra pular música pedida pelo chat');
     const voter = user?.id || user?.username || ev.id;
     if (!mod && this.votes.has(voter)) return fail('já votou nesta música');
     this.votes.add(voter);
     const count = this.votes.size;
-    if (mod || count >= c.skipVotes) {
-      this.votes.clear();
-      this.control('proxima').catch((err) => { this.lastError = err.message; this.emitState(); });
-      this.emit('skipped', { user, byMod: !!mod });
+    const needed = this.votesNeeded();
+    const done = mod || count >= needed;
+    this.emit('vote', { user, count, needed, byMod: !!mod, done });
+    if (done) {
+      this.skipping = true; // votos que chegarem até a música trocar não contam pra próxima
+      setTimeout(() => { this.skipping = false; }, 6000).unref();
+      this.skipJob = this.control('proxima').catch((err) => { this.skipping = false; this.votes.clear(); this.lastError = err.message; this.emitState(); });
       this.emitState();
       return this.log({ ok: true, skip: true, user, reason: mod ? 'moderador pulou' : `pulou com ${count} voto(s)` });
     }
     this.emitState();
-    return this.log({ ok: true, skip: true, user, reason: `voto ${count}/${c.skipVotes}` });
+    return this.log({ ok: true, skip: true, user, reason: `voto ${count}/${needed}` });
   }
 }

@@ -19,6 +19,7 @@
     upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/>',
     plug: '<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0V8z"/><path d="M12 18v4"/>',
     music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    gavel: '<path d="M14 3l7 7M11 6l7 7M12.5 4.5l-5 5 7 7 5-5M10 13l-7 7M13 21h8"/>',
     gauge: '<path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/>',
   };
   const icon = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
@@ -31,6 +32,7 @@
     { id: 'acoes', href: '/painel/acoes.html', icon: 'zap', label: 'Ações' },
     { id: 'metas', href: '/painel/metas.html', icon: 'target', label: 'Metas' },
     { id: 'roleta', href: '/painel/roleta.html', icon: 'wheel', label: 'Roleta' },
+    { id: 'leilao', href: '/painel/leilao.html', icon: 'gavel', label: 'Leilão' },
     { id: 'tts', href: '/painel/tts.html', icon: 'voice', label: 'TTS' },
     { id: 'musica', href: '/painel/musica.html', icon: 'music', label: 'Música' },
     { sep: true },
@@ -55,7 +57,7 @@
   const top = document.createElement('header');
   top.className = 'topbar';
   top.innerHTML = `
-    <div class="titles"><h1>${esc(body.dataset.title || document.title.replace(/^TikSoda · /, ''))}</h1>${body.dataset.sub ? `<div class="sub">${esc(body.dataset.sub)}</div>` : ''}</div>
+    <div class="titles"><h1 ${body.dataset.sub ? `data-dica="${esc(body.dataset.sub)}"` : ''}>${esc(body.dataset.title || document.title.replace(/^TikSoda · /, ''))}</h1></div>
     <div id="status" class="status desconectado"><span class="dot"></span><span id="status-text">Desconectado</span><span class="extra" id="status-extra"></span></div>`;
 
   const me = document.currentScript;
@@ -109,6 +111,87 @@
     offline.textContent = 'O TikSoda foi fechado. Abra de novo pra continuar.';
     document.body.appendChild(offline);
   });
+
+  // ---------- pop-ups de ajuda ----------
+  // <p class="dica"> não aparece na tela: vira o pop-up do nome da função mais próximo
+  // (título, rótulo do campo ou o seletor em data-para). Quem já tem data-dica="texto"
+  // também mostra. O conteúdo é lido na hora, então pode mudar por script.
+  const textos = new Map(); // elemento -> <p class="dica"> dele
+  function donoDaDica(p) {
+    if (p.dataset.para) return document.querySelector(p.dataset.para);
+    const campo = p.closest('.field')?.querySelector('.label');
+    if (campo) return campo;
+    for (let e = p.previousElementSibling; e; e = e.previousElementSibling) {
+      if (e.matches('h2, h3, b, .label')) return e;
+      const dentro = e.querySelector('h2, .label');
+      if (dentro) return dentro;
+      if (e.matches('label')) {
+        // Só o nome do campo, não o campo todo.
+        const nome = [...e.childNodes].find((n) => n.nodeType === 3 && n.data.trim());
+        if (!nome) return e;
+        const span = document.createElement('span');
+        nome.replaceWith(span);
+        span.append(nome);
+        return span;
+      }
+    }
+    return p.closest('section')?.querySelector('h2') || null;
+  }
+  function ligarDicas(root = document) {
+    for (const p of root.querySelectorAll('.dica:not([data-ok])')) {
+      p.dataset.ok = '1';
+      const dono = donoDaDica(p);
+      if (!dono) continue;
+      if (!textos.has(dono)) textos.set(dono, []);
+      textos.get(dono).push(p);
+      dono.classList.add('tem-dica');
+      dono.tabIndex = 0;
+    }
+  }
+  window.ligarDicas = ligarDicas;
+  document.addEventListener('DOMContentLoaded', () => ligarDicas());
+
+  const pop = document.createElement('div');
+  pop.className = 'dica-pop';
+  pop.id = 'dica-pop';
+  pop.setAttribute('role', 'tooltip');
+  let aberta = null;
+  let espera;
+  function abrir(el) {
+    const partes = [
+      ...(el.dataset.dica ? [`<p>${esc(el.dataset.dica)}</p>`] : []),
+      ...(textos.get(el) || []).filter((p) => p.textContent.trim()).map((p) => `<p>${p.innerHTML}</p>`),
+    ];
+    if (!partes.length) return;
+    aberta = el;
+    pop.innerHTML = partes.join('');
+    document.body.appendChild(pop);
+    el.setAttribute('aria-describedby', 'dica-pop');
+    const r = el.getBoundingClientRect();
+    const w = pop.offsetWidth, h = pop.offsetHeight;
+    const embaixo = r.bottom + 8 + h <= innerHeight || r.top - 8 - h < 0;
+    pop.style.left = `${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px`;
+    pop.style.top = `${embaixo ? r.bottom + 8 : r.top - 8 - h}px`;
+  }
+  function fechar() {
+    clearTimeout(espera);
+    aberta?.removeAttribute('aria-describedby');
+    aberta = null;
+    pop.remove();
+  }
+  const DICA = '.tem-dica, [data-dica]';
+  document.addEventListener('mouseover', (e) => {
+    const el = e.target.closest?.(DICA);
+    if (el === aberta && el) return;
+    if (!el) { if (aberta && !e.target.closest?.('.dica-pop')) fechar(); else clearTimeout(espera); return; }
+    fechar();
+    espera = setTimeout(() => abrir(el), 180);
+  });
+  // Pelo teclado (Tab) também.
+  document.addEventListener('focusin', (e) => { const el = e.target.closest?.(DICA); if (el && el.matches(':focus-visible')) { fechar(); abrir(el); } });
+  document.addEventListener('focusout', fechar);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fechar(); });
+  document.addEventListener('scroll', () => { if (aberta) fechar(); }, true);
 
   // ---------- avisos ----------
   let box = null;

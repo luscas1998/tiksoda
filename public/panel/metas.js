@@ -164,8 +164,7 @@ function renderGoals() {
             <input readonly value="${linkFor(g)}">
             <button class="secondary small" data-copy>Copiar</button>
           </div>
-          <div class="theme-row">Tema ${themeSelect(themes[g.id] || '')}</div>
-          <p class="hint">Tamanho sugerido: ${(MODEL_INFO[g.model] || MODEL_INFO.presente).size.join(' x ')}. Opções: <code>?cor=ff4f8b</code> <code>?tamanho=150</code>${g.model === 'presente' ? ' <code>?barra=0</code>' : ''}</p>
+          <div class="theme-row">Tema ${themeSelect(themes[g.id] || '')}<span class="tag tem-dica" tabindex="0" data-dica="Tamanho sugerido. Opções no link: ?cor=ff4f8b · ?tamanho=150${g.model === 'presente' ? ' · ?barra=0' : ''}">${(MODEL_INFO[g.model] || MODEL_INFO.presente).size.join(' x ')}</span></div>
         </div>
       </div>
     </li>`).join('') : '<li class="empty-msg">Nenhuma meta ainda. Crie a primeira ao lado.</li>';

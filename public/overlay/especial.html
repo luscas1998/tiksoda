@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TikSoda · Presente especial</title>
+<link rel="stylesheet" href="/shared/temas.css">
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  body { font-family: var(--ov-font); color: #fff; display: grid; place-items: center; --s: 1; }
+  .caixa { position: relative; display: grid; justify-items: center; gap: calc(6px * var(--s)); transition: opacity .4s; }
+  .caixa[hidden] { display: none; }
+  .presente { position: relative; width: calc(170px * var(--s)); height: calc(170px * var(--s)); display: grid; place-items: center; }
+  .brilho {
+    position: absolute; inset: 6%; border-radius: 50%; filter: blur(calc(22px * var(--s))); opacity: .6;
+    background: conic-gradient(#ff4f8b, #ffd23f, #3ddc84, #25f4ee, #8b7bff, #ff4f8b); animation: gira 9s linear infinite;
+  }
+  .img { position: relative; width: 82%; height: 82%; display: grid; place-items: center; animation: pulsa 2.4s ease-in-out infinite; filter: drop-shadow(0 6px 12px rgba(0,0,0,.45)); }
+  .img img { width: 100%; height: 100%; object-fit: contain; }
+  .img span { font-size: calc(110px * var(--s)); line-height: 1; }
+  .texto {
+    font-size: calc(46px * var(--s)); font-weight: 900; letter-spacing: -.01em; line-height: 1.15; white-space: nowrap; padding: 0 .1em;
+    background: linear-gradient(90deg, #ff4f8b, #ff9a3f, #ffd23f, #3ddc84, #25f4ee, #8b7bff, #ff4f8b) 0 0 / 300% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent; animation: arco 5s linear infinite;
+    filter: drop-shadow(0 2px 1px rgba(0,0,0,.75)) drop-shadow(0 0 8px rgba(0,0,0,.35));
+  }
+  .quem { height: calc(44px * var(--s)); text-align: center; font-size: calc(17px * var(--s)); font-weight: 700; line-height: 1.25; text-shadow: 0 2px 5px #000, 0 0 2px #000; opacity: 0; transform: translateY(8px); transition: .35s; max-width: calc(290px * var(--s)); }
+  .quem b { display: block; font-size: calc(21px * var(--s)); color: #ffd23f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .festa .quem { opacity: 1; transform: none; }
+  .festa .img { animation: festa .7s ease-in-out infinite; }
+  .festa .brilho { opacity: 1; animation-duration: 2s; }
+  .conf { position: absolute; left: 50%; top: 32%; width: calc(9px * var(--s)); height: calc(13px * var(--s)); border-radius: 2px; animation: voa 1.5s cubic-bezier(.15,.7,.4,1) both; }
+  @keyframes gira { to { transform: rotate(1turn); } }
+  @keyframes pulsa { 0%, 100% { transform: scale(.93); } 50% { transform: scale(1.05); } }
+  @keyframes festa { 0%, 100% { transform: scale(1) rotate(-5deg); } 50% { transform: scale(1.14) rotate(5deg); } }
+  @keyframes arco { to { background-position: -300% 0; } }
+  @keyframes voa { to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
+</style>
+</head>
+<body>
+<div class="caixa" id="caixa" hidden>
+  <div class="presente"><div class="brilho"></div><div class="img" id="img"></div></div>
+  <div class="texto" id="texto"></div>
+  <div class="quem" id="quem"></div>
+</div>
+<script type="module">
+  import { connectLive, escapeHtml } from '/shared/live-client.js';
+
+  // O presente especial da música pulsando na tela. Escolha o presente na aba Música do painel.
+  // Quando alguém manda, comemora com o nome da pessoa. O som sai no overlay da música.
+  // Opções: ?texto=Especial · ?tamanho=120 (%)
+  const params = new URLSearchParams(location.search);
+  const PREVIA = params.get('previa') === '1';
+  const tam = Math.min(300, Math.max(40, Number(params.get('tamanho')) || 100));
+  document.body.style.setProperty('--s', tam / 100);
+  const $ = (id) => document.getElementById(id);
+  $('texto').textContent = params.get('texto') || 'Especial';
+  const CORES = ['#ff4f8b', '#ffd23f', '#3ddc84', '#25f4ee', '#8b7bff'];
+  let atual = null;
+
+  function render(music) {
+    const g = music?.offer?.gift || (PREVIA ? { giftName: '', image: '' } : null);
+    $('caixa').hidden = !g;
+    const chave = g ? `${g.giftName}|${g.image}` : '';
+    if (!g || chave === atual) return;
+    atual = chave;
+    $('img').innerHTML = g.image ? `<img src="${escapeHtml(g.image)}" alt="">` : '<span>🎁</span>';
+  }
+
+  let fim;
+  function comemorar(b) {
+    if (b.kind !== 'protegida' && b.kind !== 'guardou-protegida') return;
+    const nome = escapeHtml(b.user?.nickname || b.user?.username || 'Alguém');
+    $('quem').innerHTML = `<b>${nome}</b>${b.kind === 'protegida' ? 'protegeu a música!' : 'mandou o especial!'}`;
+    $('caixa').classList.add('festa');
+    for (let i = 0; i < 26; i++) {
+      const c = document.createElement('i');
+      const a = Math.random() * Math.PI * 2;
+      const d = (90 + Math.random() * 110) * tam / 100;
+      c.className = 'conf';
+      c.style.cssText = `background:${CORES[i % CORES.length]};--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d + 40}px;--r:${Math.random() * 720 - 360}deg;animation-delay:${Math.random() * .2}s`;
+      $('caixa').appendChild(c);
+      setTimeout(() => c.remove(), 1900);
+    }
+    clearTimeout(fim);
+    fim = setTimeout(() => $('caixa').classList.remove('festa'), 6000);
+  }
+
+  render(null);
+  connectLive({ onHello: ({ music }) => render(music), onMusic: render, onMusicBoost: comemorar });
+</script>
+</body>
+</html>

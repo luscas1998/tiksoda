@@ -59,3 +59,4 @@ select {
 .upload input { display: none; }
 .upload span { background: var(--accent); color: #fff; border-radius: 10px; padding: 9px 14px; font-weight: 600; }
 code { font-family: Consolas, monospace; font-size: 12px; }
+.chosen img { height: 22px; vertical-align: middle; margin-right: 5px; }

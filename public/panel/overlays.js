@@ -11,7 +11,7 @@ const CATS = [
   { id: '', label: 'Todos' },
   { id: 'live', label: '📣 Alertas e chat', slugs: ['eventos', 'alertas', 'chat', 'tts', 'contadores'] },
   { id: 'rank', label: '🏆 Rankings', slugs: ['ranking-likes', 'ranking-coins', 'ranking-mensal-likes', 'ranking-mensal-coins'] },
-  { id: 'interativo', label: '🎡 Interativos', slugs: ['metas', 'roleta', 'midia', 'musica'] },
+  { id: 'interativo', label: '🎡 Interativos', slugs: ['metas', 'roleta', 'leilao', 'midia', 'musica', 'especial'] },
 ];
 
 function previewHtml(o) {
@@ -28,8 +28,7 @@ function render(list, port) {
   $('overlays').innerHTML = list.map((o) => `
     <li class="${o.ready ? '' : 'soon'}" data-slug="${o.slug}">
       <div class="ov-info">
-        <b>${escapeHtml(o.name)}</b> ${o.ready ? '' : '<span class="tag">em breve</span>'}
-        <p>${escapeHtml(o.description)} <span class="size">Tamanho sugerido: ${escapeHtml(o.size)}</span>${o.options && o.ready && !o.tab ? `<span class="size">Opções no link: <code>${escapeHtml(o.options)}</code></span>` : ''}</p>
+        <div class="ov-name"><b>${escapeHtml(o.name)}</b><p class="dica">${escapeHtml(o.description)}</p>${o.options && o.ready && !o.tab ? `<p class="dica">Opções no link: ${escapeHtml(o.options)}</p>` : ''}<span class="tag">${escapeHtml(o.size)}</span>${o.ready ? '' : '<span class="tag">em breve</span>'}</div>
         ${o.tab ? `<a class="button secondary small" href="${o.tab}">Abrir ${escapeHtml(o.name)} →</a>` : ''}
         ${o.themes ? `<div class="theme-row">Tema ${themeSelect('')}</div>` : ''}
         ${o.ready && !o.tab ? `<div class="row link-row">
@@ -40,6 +39,7 @@ function render(list, port) {
       </div>
       ${o.ready && !o.tab ? `<div class="ov-preview"><span class="preview-label">Prévia ao vivo</span>${previewHtml(o)}</div>` : ''}
     </li>`).join('');
+  ligarDicas($('overlays'));
   lazyFrames($('overlays'));
 }
 

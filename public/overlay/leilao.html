@@ -15,20 +15,14 @@
     position: relative; background: var(--ov-bg-strong); border: calc(3px * var(--s)) solid var(--ov-gold); border-radius: var(--ov-radius); box-shadow: var(--ov-shadow);
     padding: calc(12px * var(--s)) calc(16px * var(--s)); text-align: center; text-shadow: var(--ov-text-shadow);
   }
-  .titulo { font-size: calc(22px * var(--s)); font-weight: 900; color: var(--ov-gold); text-transform: uppercase; letter-spacing: .06em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .premio { font-size: calc(18px * var(--s)); font-weight: 700; overflow-wrap: anywhere; }
-  .premio:empty { display: none; }
   .relogio { font-size: calc(74px * var(--s)); font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
-  .legenda { font-size: calc(15px * var(--s)); font-weight: 700; color: var(--ov-muted); }
   .trilho { height: calc(8px * var(--s)); border-radius: 99px; background: var(--ov-track); overflow: hidden; margin-top: calc(8px * var(--s)); }
   .trilho div { height: 100%; background: linear-gradient(90deg, var(--ov-accent), var(--ov-gold)); border-radius: 99px; }
 
   /* Últimos 10 segundos */
   .final .topo { border-color: #ff2b2b; background: linear-gradient(135deg, #5a0414, #a30d1f); color: #fff; box-shadow: 0 0 calc(34px * var(--s)) rgba(255, 43, 43, .75); animation: treme 1s ease-in-out infinite; }
-  .final .titulo { color: #ffe27a; }
   .final .relogio { font-size: calc(132px * var(--s)); }
   .final .relogio.bate { animation: bate .5s ease-out; }
-  .final .legenda { color: #ffe27a; font-size: calc(19px * var(--s)); text-transform: uppercase; }
   .final .trilho { display: none; }
 
   .placar { display: grid; gap: calc(5px * var(--s)); }
@@ -42,10 +36,8 @@
   .linha .moedas { color: var(--ov-gold); font-variant-numeric: tabular-nums; flex: none; }
   .linha.um { font-size: calc(24px * var(--s)); border: calc(2px * var(--s)) solid var(--ov-gold); padding-block: calc(10px * var(--s)); }
   .linha.um .av { width: calc(52px * var(--s)); height: calc(52px * var(--s)); }
-  .linha.um .nome small { display: block; font-size: calc(13px * var(--s)); color: var(--ov-gold); text-transform: uppercase; letter-spacing: .05em; }
   .linha.novo { animation: novo .7s ease-out; }
   .final .linha.um { box-shadow: 0 0 calc(22px * var(--s)) rgba(255, 210, 63, .7); }
-  .vazio { text-align: center; justify-content: center; color: var(--ov-muted); }
 
   .lances { display: grid; gap: calc(5px * var(--s)); }
   .lance { background: var(--ov-bg-strong); border-left: calc(5px * var(--s)) solid var(--ov-accent); border-radius: calc(var(--ov-radius) * .6); padding: calc(7px * var(--s)) calc(12px * var(--s)); font-size: calc(16px * var(--s)); text-shadow: var(--ov-text-shadow); display: flex; align-items: center; gap: 8px; animation: entra .3s ease-out both; }
@@ -60,6 +52,15 @@
   .campeao .nome { font-size: calc(36px * var(--s)); font-weight: 900; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .campeao .moedas { font-size: calc(22px * var(--s)); font-weight: 800; color: var(--ov-gold); }
   .conf { position: fixed; top: -20px; width: 10px; height: 16px; border-radius: 2px; animation: cai linear both; }
+
+  /* Compacto: tempo + 3 primeiros */
+  .mini .wrap { width: calc(330px * var(--s)); gap: calc(5px * var(--s)); }
+  .mini .topo { padding: calc(4px * var(--s)) calc(12px * var(--s)) calc(8px * var(--s)); border-width: calc(2px * var(--s)); }
+  .mini .relogio, .mini.final .relogio { font-size: calc(48px * var(--s)); }
+  .mini .trilho { height: calc(5px * var(--s)); margin-top: calc(2px * var(--s)); }
+  .mini .linha, .mini .linha.um { font-size: calc(16px * var(--s)); padding: calc(4px * var(--s)) calc(10px * var(--s)); gap: calc(8px * var(--s)); }
+  .mini .linha .av, .mini .linha.um .av { width: calc(26px * var(--s)); height: calc(26px * var(--s)); }
+  .mini .lances { display: none; }
   @keyframes treme { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.025); } }
   @keyframes bate { from { transform: scale(1.35); } to { transform: scale(1); } }
   @keyframes novo { 0% { transform: scale(.92); filter: brightness(1.8); } 40% { transform: scale(1.04); } }
@@ -70,9 +71,7 @@
 <body>
 <div class="wrap off" id="wrap">
   <div class="topo">
-    <div class="titulo" id="titulo"></div>
-    <div class="premio" id="premio"></div>
-    <div id="centro"><div class="relogio" id="relogio"></div><div class="legenda" id="legenda"></div></div>
+    <div class="relogio" id="relogio"></div>
     <div class="campeao" id="campeao" hidden></div>
     <div class="trilho" id="trilho"><div id="cheio"></div></div>
   </div>
@@ -83,11 +82,15 @@
   import { connectLive, escapeHtml, initials, formatNumber } from '/shared/live-client.js';
   import { tocarSom, sonsDoLink } from '/shared/sons.js';
 
-  // Leilão: quem mandar mais moedas até o tempo acabar ganha. Comece na aba Leilão do painel.
-  // Opções: ?top=5 (quantos no placar) · ?sons=0 · ?volume=70 · ?tamanho=120 (%) · ?tema=neon
+  // Tempo correndo e quanto cada pessoa mandou dentro dele. Comece na aba Leilão do painel.
+  // /overlay/leilao-compacto mostra só o tempo e os 3 primeiros.
+  // Opções: ?top=5 (quantos no placar) · ?tictac=0 (sem o relógio) · ?sons=0 · ?volume=70 · ?tamanho=120 (%) · ?tema=neon
   const params = new URLSearchParams(location.search);
   const PREVIA = params.get('previa') === '1';
-  const TOP = Math.min(5, Math.max(1, Number(params.get('top')) || 5));
+  const MINI = location.pathname.endsWith('-compacto');
+  document.body.classList.toggle('mini', MINI);
+  const TICTAC = params.get('tictac') !== '0';
+  const TOP = MINI ? 3 : Math.min(5, Math.max(1, Number(params.get('top')) || 5));
   const tam = Math.min(300, Math.max(40, Number(params.get('tamanho')) || 100));
   document.body.style.setProperty('--s', tam / 100);
   sonsDoLink(params);
@@ -98,7 +101,7 @@
   const moedas = (n) => `${formatNumber(n)} 🪙`;
   const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const DEMO = () => ({
-    phase: 'valendo', title: 'Leilão', prize: 'Seu prêmio aqui', startsAt: Date.now() - 30_000, endsAt: Date.now() + 90_000,
+    phase: 'valendo', startsAt: Date.now() - 30_000, endsAt: Date.now() + 90_000,
     top: [{ id: '1', nickname: 'Maria 🌸', coins: 320 }, { id: '2', nickname: 'João Gamer', coins: 210 }, { id: '3', nickname: 'Ana B.', coins: 55 }],
   });
 
@@ -113,8 +116,6 @@
     const f = a?.phase || 'parado';
     $('wrap').classList.toggle('off', f === 'parado');
     if (f === 'parado') { segundo = null; lider = ''; return; }
-    $('titulo').textContent = `🔨 ${a.title}`;
-    $('premio').textContent = a.prize ? `Valendo: ${a.prize}` : '';
     if (f !== antes) {
       segundo = null;
       $('lances').innerHTML = f === 'valendo' || f === 'apurando' ? $('lances').innerHTML : '';
@@ -122,8 +123,9 @@
       if (antes && f === 'apurando') tocarSom('tempo');
       if (antes && f === 'fim') { tocarSom(a.top.length ? 'vencedor' : 'pular'); if (a.top.length) confete(); }
     }
-    $('centro').hidden = f === 'fim';
-    $('campeao').hidden = f !== 'fim';
+    const festa = f === 'fim' && !MINI && a.top.length > 0;
+    $('relogio').hidden = festa;
+    $('campeao').hidden = !festa;
     $('trilho').hidden = f !== 'valendo';
     placar(a, f);
     tick();
@@ -131,17 +133,12 @@
 
   function placar(a, f) {
     const top = a.top.slice(0, TOP);
-    if (f === 'fim') {
-      const [v] = top;
-      $('campeao').innerHTML = v
-        ? `<div class="legenda">🏆 Vencedor</div>${avatar(v)}<div class="nome">${escapeHtml(nome(v))}</div><div class="moedas">${moedas(v.coins)}</div>`
-        : '<div class="legenda">Terminou sem lances</div>';
-    }
-    const linhas = f === 'fim' ? top.slice(1).map((b, i) => [b, i + 2]) : top.map((b, i) => [b, i + 1]);
+    const festa = f === 'fim' && !MINI && top[0];
+    if (festa) $('campeao').innerHTML = `${avatar(top[0])}<div class="nome">👑 ${escapeHtml(nome(top[0]))}</div><div class="moedas">${moedas(top[0].coins)}</div>`;
+    const linhas = festa ? top.slice(1).map((b, i) => [b, i + 2]) : top.map((b, i) => [b, i + 1]);
     const trocou = f !== 'fim' && top[0] && top[0].id !== lider;
     lider = top[0]?.id || '';
-    $('placar').innerHTML = linhas.map(([b, n]) => `<div class="linha ${n === 1 ? `um ${trocou ? 'novo' : ''}` : ''}"><span class="n">${n === 1 ? '👑' : n}</span>${avatar(b)}<span class="nome">${n === 1 ? '<small>Em 1º lugar</small>' : ''}${escapeHtml(nome(b))}</span><span class="moedas">${moedas(b.coins)}</span></div>`).join('')
-      || (f === 'fim' ? '' : '<div class="linha vazio">Mande um presente pra dar o primeiro lance!</div>');
+    $('placar').innerHTML = linhas.map(([b, n]) => `<div class="linha ${n === 1 ? `um ${trocou ? 'novo' : ''}` : ''}"><span class="n">${n === 1 ? '👑' : n}</span>${avatar(b)}<span class="nome">${escapeHtml(nome(b))}</span><span class="moedas">${moedas(b.coins)}</span></div>`).join('');
   }
 
   function tick() {
@@ -150,15 +147,16 @@
     const resta = Math.max(0, s);
     const final = (f === 'valendo' && resta <= 10) || f === 'apurando';
     document.body.classList.toggle('final', final);
-    if (f === 'contagem') { $('relogio').textContent = resta || 'Já!'; $('legenda').textContent = 'Prepare o presente…'; }
+    if (f === 'contagem') $('relogio').textContent = resta;
     else if (f === 'valendo') {
       $('relogio').textContent = final ? resta : fmt(resta);
-      $('legenda').textContent = final ? '🔥 Últimos segundos! 🔥' : 'Quem mandar mais moedas ganha';
       $('cheio').style.width = `${Math.max(0, Math.min(100, ((est.endsAt - Date.now()) / (est.endsAt - est.startsAt)) * 100))}%`;
-    } else if (f === 'apurando') { $('relogio').textContent = '0'; $('legenda').textContent = 'Conferindo os últimos lances…'; }
+    } else if (f === 'apurando') $('relogio').textContent = '0';
+    else if (f === 'fim') $('relogio').textContent = '0:00';
     if (resta !== segundo) {
       if (segundo !== null || f === 'contagem') {
         if (f === 'contagem' && resta > 0) tocarSom('preparar');
+        if (f === 'valendo' && !final && TICTAC) tocarSom(resta % 2 ? 'tac' : 'tic');
         if (f === 'valendo' && final && resta > 0) {
           tocarSom(resta <= 3 ? 'tiquefinal' : 'tique');
           const r = $('relogio'); r.classList.remove('bate'); void r.offsetWidth; r.classList.add('bate');
@@ -172,9 +170,11 @@
   function lance(b) {
     if (est?.demo) return;
     tocarSom(b.tookLead ? 'lider' : 'lance');
+    // Fora dos 10 segundos finais basta o placar; no fim, mostra cada presente chegando.
+    if (MINI || !document.body.classList.contains('final')) return;
     const el = document.createElement('div');
     el.className = `lance ${b.tookLead ? 'virou' : ''}`;
-    el.innerHTML = `${b.giftImage ? `<img src="${escapeHtml(b.giftImage)}" alt="">` : '🎁'}<span class="t"><b>${escapeHtml(nome(b.user))}</b> +${formatNumber(b.coins)} ${b.coins === 1 ? 'moeda' : 'moedas'}${b.tookLead ? ' e assumiu a liderança! 👑' : ''}</span>`;
+    el.innerHTML = `${b.giftImage ? `<img src="${escapeHtml(b.giftImage)}" alt="">` : '🎁'}<span class="t"><b>${escapeHtml(nome(b.user))}</b> +${moedas(b.coins)}${b.tookLead ? ' 👑' : ''}</span>`;
     $('lances').prepend(el);
     while ($('lances').children.length > 3) $('lances').lastChild.remove();
     setTimeout(() => { el.classList.add('sai'); setTimeout(() => el.remove(), 300); }, 5000);

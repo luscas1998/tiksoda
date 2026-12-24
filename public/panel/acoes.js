@@ -1,5 +1,4 @@
 import { connectLive, escapeHtml, formatNumber } from '/shared/live-client.js';
-import { setupGiftRefresh } from './gift-picker.js';
 
 const $ = (id) => document.getElementById(id);
 const api = async (url, opts = {}) => {
@@ -27,14 +26,14 @@ function giftTile(g, selected) {
 
 function renderGifts() {
   const q = $('gift-search').value.trim().toLowerCase();
-  const list = gifts.filter((g) => !q || g.name.toLowerCase().includes(q));
+  const list = gifts.filter((g) => !g.off && (!q || g.name.toLowerCase().includes(q)));
   let html = list.map((g) => giftTile(g, chosenGift && (chosenGift.giftId ? chosenGift.giftId === g.id : chosenGift.giftName === g.name))).join('');
   const typed = $('gift-search').value.trim();
   if (typed && !gifts.some((g) => g.name.toLowerCase() === typed.toLowerCase())) {
     html += giftTile({ id: '', name: typed }, chosenGift && !chosenGift.giftId && chosenGift.giftName === typed);
   }
   $('gift-grid').innerHTML = html;
-  $('gift-empty').textContent = gifts.length ? '' : 'Lista vazia. Clique em "Atualizar lista do TikTok".';
+  $('gift-empty').textContent = gifts.length ? '' : 'Lista vazia. Atualize em Configurações → Presentes.';
   $('gift-chosen').textContent = chosenGift ? chosenGift.giftName : 'nenhum escolhido';
 }
 
@@ -229,7 +228,6 @@ async function loadGifts() { gifts = await api('/api/gifts'); renderGifts(); ren
 
 await Promise.all([loadMedia(), loadRules(), loadGifts()]);
 syncTriggerFields();
-setupGiftRefresh($('gift-refresh'), $('gift-refresh-msg'), loadGifts);
 setInterval(loadGifts, 30000); // pega presentes novos aprendidos durante a live
 
 connectLive({

@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { TikTokLiveConnection } from 'tiktok-live-connector';
+import { extractGifts, regionOf } from './giftData.js';
 
 // Baixa a lista oficial de presentes do TikTok (nome, valor, ícone e ID).
 //
@@ -8,39 +9,6 @@ import { TikTokLiveConnection } from 'tiktok-live-connector';
 //   1. Pedido direto ao TikTok (rápido, mas o TikTok às vezes exige assinatura).
 //   2. Abre a página da live num Edge/Chrome invisível do seu PC e pega a lista
 //      que a própria página do TikTok baixa para o painel de presentes.
-
-const firstUrl = (img) => {
-  if (!img) return '';
-  const list = img.url_list || img.urlList || img.url || [];
-  return Array.isArray(list) ? list[0] || '' : String(list);
-};
-
-// Procura, em qualquer formato de resposta, objetos que pareçam presentes.
-export function extractGifts(json) {
-  const found = new Map();
-  const seen = new Set();
-  const walk = (node, depth) => {
-    if (!node || typeof node !== 'object' || depth > 8 || seen.has(node)) return;
-    seen.add(node);
-    if (Array.isArray(node)) { node.forEach((n) => walk(n, depth + 1)); return; }
-    const coins = node.diamond_count ?? node.diamondCount;
-    const id = node.id ?? node.gift_id ?? node.giftId;
-    if (coins !== undefined && id !== undefined && node.name) {
-      const key = String(id);
-      if (!found.has(key)) {
-        found.set(key, {
-          id: key,
-          name: String(node.name),
-          coins: Number(coins) || 0,
-          image: firstUrl(node.image) || firstUrl(node.icon) || '',
-        });
-      }
-    }
-    for (const v of Object.values(node)) walk(v, depth + 1);
-  };
-  walk(json, 0);
-  return [...found.values()].filter((g) => g.name && g.image);
-}
 
 async function viaDirect(username, raw) {
   const conn = new TikTokLiveConnection(username, { fetchRoomInfoOnConnect: false });
@@ -106,19 +74,20 @@ async function viaBrowser(username, raw, timeoutMs = 35000) {
   }
 }
 
-export async function importTikTokGifts(username) {
+// quiet: só o pedido direto, sem abrir navegador (usado na atualização automática).
+export async function importTikTokGifts(username, { quiet = false } = {}) {
   const user = String(username || '').replace(/^@/, '').trim();
   if (!user) throw new Error('Informe o @ de alguém que esteja ao vivo agora.');
   const errors = [];
   const raw = []; // respostas completas do TikTok, guardadas pra investigar animações
   try {
     const gifts = await viaDirect(user, raw);
-    if (gifts.length) return { gifts, method: 'direto', raw };
+    if (gifts.length) return { gifts, method: 'direto', region: regionOf(raw), raw };
     errors.push('pedido direto voltou vazio');
   } catch (err) { errors.push(`pedido direto: ${err.message}`); }
-  try {
+  if (!quiet) try {
     const gifts = await viaBrowser(user, raw);
-    if (gifts.length) return { gifts, method: 'navegador', raw };
+    if (gifts.length) return { gifts, method: 'navegador', region: regionOf(raw), raw };
     errors.push('a página da live não trouxe a lista');
   } catch (err) { errors.push(`navegador: ${err.message}`); }
   const e = new Error(`Não consegui baixar a lista. Confira se @${user} está ao vivo agora e tente de novo. (${errors.join('; ')})`);

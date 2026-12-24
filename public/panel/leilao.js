@@ -41,7 +41,7 @@ $('presets').addEventListener('click', (e) => { const b = e.target.closest('[dat
 $('form').addEventListener('submit', (e) => {
   e.preventDefault();
   if (total() < 10) return toast('O tempo mínimo é 10 segundos.', 'err');
-  post('/api/leilao/iniciar', { title: $('title').value, prize: $('prize').value, seconds: total() });
+  post('/api/leilao/iniciar', { seconds: total() });
 });
 $('end').addEventListener('click', () => post('/api/leilao/encerrar'));
 $('test').addEventListener('click', () => post('/api/leilao/teste'));
@@ -51,9 +51,17 @@ $('clear').addEventListener('click', async () => {
 });
 
 let base = '';
-function setLink(theme) { const link = withTheme(base, theme); $('link').value = link; $('preview').src = previewOf(link); }
+const versao = () => document.querySelector('[name=versao]:checked').value;
+function setLink() {
+  const mini = versao() !== 'leilao';
+  $('size').textContent = mini ? '360 x 250' : '560 x 640';
+  $('box').classList.toggle('mini', mini);
+  const link = withTheme(`${base}/overlay/${versao()}`, $('theme-slot').querySelector('select').value); $('link').value = link; 
+  $('preview').src = previewOf(link);
+}
 $('theme-slot').innerHTML = themeSelect('');
-$('theme-slot').addEventListener('change', (e) => setLink(e.target.value));
+$('theme-slot').addEventListener('change', setLink);
+$('versao').addEventListener('change', setLink);
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-copy]');
   if (!b) return;
@@ -63,11 +71,9 @@ document.addEventListener('click', async (e) => {
 });
 
 const info = await api('/api/status');
-base = `${overlayBase(info.port)}/overlay/leilao`;
-setLink('');
+base = overlayBase(info.port);
+setLink();
 const data = await api('/api/leilao');
-$('title').value = data.config.title;
-$('prize').value = data.config.prize;
 setTime(data.config.seconds);
 render(data);
 connectLive({ onHello: ({ auction }) => render(auction), onAuction: render });

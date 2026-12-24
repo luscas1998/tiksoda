@@ -1,4 +1,5 @@
-import { connectLive } from '/shared/live-client.js';
+import { connectLive, escapeHtml, formatNumber } from '/shared/live-client.js';
+import { setupGiftRefresh } from './gift-picker.js';
 
 const $ = (id) => document.getElementById(id);
 const api = async (url, opts = {}) => {
@@ -78,6 +79,30 @@ for (const el of document.querySelectorAll('[data-atalho]')) {
   });
 }
 loadShortcuts();
+
+// ---------- presentes ----------
+const PAISES = new Intl.DisplayNames(['pt-BR'], { type: 'region' });
+let gifts = [];
+function renderGifts() {
+  if (!$('gift-all').open) return;
+  const q = $('gift-search').value.trim().toLowerCase();
+  const list = gifts.filter((g) => !!g.off === $('gift-off').checked && (!q || g.name.toLowerCase().includes(q) || String(g.coins) === q));
+  $('gift-grid').innerHTML = list.map((g) => `<div class="gift ${g.off ? 'off' : ''}"><img src="${escapeHtml(g.image)}" alt="" loading="lazy"><span>${escapeHtml(g.name)}</span><small>🪙 ${formatNumber(g.coins)}</small></div>`).join('') || '<p class="hint">Nenhum.</p>';
+}
+async function loadGifts() {
+  const [sum, list] = await Promise.all([api('/api/gifts/resumo'), api('/api/gifts')]);
+  gifts = list;
+  $('gift-total').textContent = `${sum.total} ativos${sum.off ? ` · ${sum.off} desativados` : ''}`;
+  const last = sum.regions[0];
+  const pais = last && last.region !== '?' ? ` (live de: ${PAISES.of(last.region)})` : '';
+  $('gift-when').textContent = sum.updatedAt ? `Atualizada em ${new Date(sum.updatedAt).toLocaleDateString('pt-BR')}${pais}` : '';
+  renderGifts();
+}
+$('gift-all').addEventListener('toggle', renderGifts);
+$('gift-search').addEventListener('input', renderGifts);
+$('gift-off').addEventListener('change', renderGifts);
+setupGiftRefresh($('gift-refresh'), $('gift-msg'), loadGifts);
+loadGifts();
 
 $('quit').addEventListener('click', () => document.getElementById('btn-quit').click());
 

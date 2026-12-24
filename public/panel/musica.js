@@ -1,5 +1,5 @@
 import { connectLive, escapeHtml } from '/shared/live-client.js';
-import { createGiftPicker, setupGiftRefresh } from './gift-picker.js';
+import { createGiftPicker } from './gift-picker.js';
 import { tocarSom, configurarSons } from '/shared/sons.js';
 import { themeSelect, withTheme, previewOf, overlayBase } from './temas.js';
 
@@ -50,7 +50,7 @@ const prioPicker = createGiftPicker({
   search: $('prio-search'), grid: $('prio-grid'), empty: $('prio-empty'), chosenLabel: $('prio-chosen'), onChange: fecharE('prio-pick'),
 });
 const loadGifts = () => api('/api/gifts').then((g) => { picker.setGifts(g); prioPicker.setGifts(g); }).catch(() => {});
-setupGiftRefresh($('gift-refresh'), $('gift-msg'), loadGifts);
+loadGifts();
 
 const SONS = [['pedido', 'Música pedida'], ['voto', 'Voto pra pular'], ['pular', 'Música pulada'], ['furafila', 'Furou a fila'], ['especial', 'Presente especial']];
 $('sounds').innerHTML = SONS.map(([k, l]) => `<div><label class="check"><input type="checkbox" data-som="${k}"> ${l}</label><button type="button" class="ghost small" data-ouvir="${k}" title="Ouvir">▶</button></div>`).join('');

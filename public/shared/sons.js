@@ -69,8 +69,10 @@ const SONS = {
   comecou() { [523, 784, 1047].forEach((f) => note(f, 0, 0.8, { type: 'sawtooth', vol: 0.3 })); noise(0, 0.3, { from: 800, to: 5000, vol: 0.2 }); },
   lance() { note(1047, 0, 0.1, { type: 'sine', vol: 0.25 }); note(1568, 0.06, 0.25, { type: 'sine', vol: 0.22 }); },
   lider() { [784, 1047, 1319].forEach((f, i) => note(f, i * 0.07, 0.35, { type: 'square', vol: 0.11 })); },
-  tique() { note(880, 0, 0.08, { type: 'square', vol: 0.15 }); note(110, 0, 0.2, { type: 'sine', vol: 0.5, to: 60 }); },
-  tiquefinal() { note(1319, 0, 0.12, { type: 'square', vol: 0.2 }); note(130, 0, 0.25, { type: 'sine', vol: 0.6, to: 55 }); },
+  tic() { note(1900, 0, 0.07, { type: 'square', vol: 0.8, attack: 0.001 }); noise(0, 0.05, { from: 4200, vol: 1, q: 1, attack: 0.001 }); },
+  tac() { note(1250, 0, 0.09, { type: 'square', vol: 0.8, attack: 0.001 }); noise(0, 0.05, { from: 2400, vol: 1, q: 1, attack: 0.001 }); },
+  tique() { note(880, 0, 0.12, { type: 'square', vol: 0.7 }); note(110, 0, 0.25, { type: 'sine', vol: 1, to: 60 }); },
+  tiquefinal() { note(1319, 0, 0.18, { type: 'square', vol: 0.9 }); note(130, 0, 0.3, { type: 'sine', vol: 1, to: 55 }); },
   tempo() { [98, 147, 196, 233].forEach((f) => note(f, 0, 1.8, { type: 'triangle', vol: 0.3 })); noise(0, 1.2, { from: 4000, to: 900, vol: 0.12, q: 0.6 }); },
   vencedor() {
     [[523, 0], [523, 0.14], [523, 0.28], [698, 0.42], [659, 0.7], [698, 0.84], [784, 0.98]].forEach(([f, t]) => { note(f, t, 0.3, { type: 'sawtooth', vol: 0.12 }); note(f * 1.5, t, 0.3, { vol: 0.12 }); });

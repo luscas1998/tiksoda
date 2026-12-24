@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TikSoda · Membros</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
+  .slot { position: fixed; inset: 0; transition: opacity .3s; }
+  .slot.sai { opacity: 0; }
+  .slot video, .slot img { width: 100%; height: 100%; object-fit: contain; animation: entra .35s ease-out; }
+  body.preencher .slot video, body.preencher .slot img { object-fit: cover; }
+  @keyframes entra { from { opacity: 0; transform: scale(.94); } }
+  #exemplo { position: fixed; inset: 3%; border: .8vh dashed #ffffff55; border-radius: 4vh; display: grid; place-content: center; justify-items: center; gap: 2vh; font: 700 5vh "Segoe UI", system-ui, sans-serif; color: #fff; text-align: center; background: linear-gradient(160deg, #ff4f8b33, #25f4ee33); }
+  #exemplo span { font-size: 16vh; line-height: 1; }
+  #exemplo small { font-size: 3vh; font-weight: 500; opacity: .75; }
+  #exemplo[hidden] { display: none; }
+  #ativar { display: none; position: fixed; inset: 0; place-items: center; cursor: pointer; background: rgba(0,0,0,.55); color: #fff; font: 600 22px "Segoe UI", system-ui, sans-serif; text-align: center; }
+  #ativar.on { display: grid; }
+</style>
+</head>
+<body>
+<div id="exemplo" hidden><span>🎬</span>Vídeo do membro<small>vertical, 9:16</small></div>
+<div id="ativar">🔊 Clique aqui uma vez para liberar o som<br><small>(só aparece no navegador; no LIVE Studio não precisa)</small></div>
+<script type="module">
+  import { connectLive } from '/shared/live-client.js';
+
+  // Um link só pra todos os membros: mostra o vídeo de quem mandou o presente dele.
+  // Vários ao mesmo tempo tocam um depois do outro. Configure na aba Membros do painel.
+  // Opções: ?volume=80 (multiplica o volume de cada um) · ?preencher=1 (corta as sobras)
+  const params = new URLSearchParams(location.search);
+  const PREVIA = params.get('previa') === '1';
+  const VOLUME = Math.min(100, Math.max(0, Number(params.get('volume') ?? 100) || 0)) / 100;
+  const IMAGEM_MS = 8000;
+  const MAX_MS = 180_000; // vídeo travado não segura a fila pra sempre
+  document.body.classList.toggle('preencher', params.get('preencher') === '1');
+  const $ = (id) => document.getElementById(id);
+  $('exemplo').hidden = !PREVIA;
+  $('ativar').onclick = () => $('ativar').classList.remove('on');
+  const fila = [];
+  let tocando = false;
+
+  function proximo() {
+    const p = !tocando && fila.shift();
+    if (!p) { $('exemplo').hidden = !PREVIA || tocando; return; }
+    tocando = true;
+    $('exemplo').hidden = true;
+    const slot = document.createElement('div');
+    slot.className = 'slot';
+    const video = p.kind === 'video';
+    const el = document.createElement(video ? 'video' : 'img');
+    let acabou = false;
+    const fim = () => {
+      if (acabou) return;
+      acabou = true;
+      clearTimeout(limite);
+      slot.classList.add('sai');
+      setTimeout(() => { slot.remove(); tocando = false; proximo(); }, 300);
+    };
+    const limite = setTimeout(fim, video ? MAX_MS : IMAGEM_MS);
+    el.onerror = fim;
+    el.src = p.url;
+    slot.appendChild(el);
+    document.body.appendChild(slot);
+    if (!video) return;
+    el.playsInline = true;
+    el.muted = PREVIA;
+    el.volume = (p.volume / 100) * VOLUME;
+    el.onended = fim;
+    el.play().catch((err) => {
+      if (err.name !== 'NotAllowedError') return fim();
+      // Navegador comum bloqueia som sem clique: toca mudo e mostra o aviso.
+      $('ativar').classList.add('on');
+      el.muted = true;
+      el.play().catch(fim);
+    });
+  }
+  connectLive({ onMember: (p) => { if (fila.length < 30) fila.push(p); proximo(); } });
+</script>
+</body>
+</html>

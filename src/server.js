@@ -19,6 +19,7 @@ import { TextToSpeech } from './tts.js';
 import { Wheels } from './wheels.js';
 import { Spotify } from './spotify.js';
 import { Auction } from './auction.js';
+import { Members } from './members.js';
 
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 
@@ -60,7 +61,8 @@ app.get('/overlay/:slug', (req, res) => {
 
 const live = new LiveManager();
 const session = new Session(DATA_DIR);
-const gifts = new GiftCatalog(DATA_DIR);
+const PRESENTES = path.join(ROOT, 'public/presentes');
+const gifts = new GiftCatalog(DATA_DIR, PRESENTES);
 const media = new MediaLibrary(DATA_DIR);
 const actions = new ActionRules(DATA_DIR, media);
 const goals = new GiftGoals(DATA_DIR, media);
@@ -69,6 +71,7 @@ const tts = new TextToSpeech(DATA_DIR);
 const wheels = new Wheels(DATA_DIR, media);
 const spotify = new Spotify(DATA_DIR, PORT);
 const auction = new Auction(DATA_DIR);
+const members = new Members(DATA_DIR, media);
 let config = loadConfig();
 live.autoRetry = publicConfig().autoRetry;
 
@@ -76,6 +79,8 @@ live.autoRetry = publicConfig().autoRetry;
 const coinsOf = (user) => session.data.users[user?.id || user?.username]?.coins || 0;
 
 app.use('/midia', express.static(media.dir, { fallthrough: false }));
+// Ícones dos presentes: primeiro os baixados neste PC, depois os que acompanham o app.
+app.use('/presentes', express.static(gifts.dir, { maxAge: '7d' }), express.static(PRESENTES, { maxAge: '7d' }));
 app.use('/tts-audio', express.static(tts.dir, { fallthrough: false }));
 const recent = [];
 const RECENT_MAX = 50;
@@ -121,7 +126,7 @@ app.post('/api/sair', (_req, res) => {
 
 // ---------- backup das configurações ----------
 // Ações, metas, roletas, TTS, ranking mensal e o @. As mídias ficam em data/midia (copie a pasta).
-const BACKUP_FILES = ['config.json', 'acoes.json', 'metas.json', 'roletas.json', 'tts.json', 'mensal.json', 'gifts.json', 'spotify.json'];
+const BACKUP_FILES = ['config.json', 'acoes.json', 'metas.json', 'roletas.json', 'tts.json', 'mensal.json', 'gifts.json', 'spotify.json', 'membros.json'];
 app.get('/api/backup', (_req, res) => {
   const files = {};
   for (const f of BACKUP_FILES) {
@@ -148,7 +153,8 @@ app.post('/api/backup', express.json({ limit: '50mb' }), (req, res) => {
   tts.update({});
   spotify.store.data = { ...spotify.store.load() };
   spotify.update({});
-  gifts.store.data = gifts.store.load();
+  gifts.reload();
+  members.store.data = members.store.load();
   monthly.store.data = monthly.store.load();
   monthly.changed = true;
   broadcast({ kind: 'goals', goals: goals.publicList() });
@@ -209,18 +215,33 @@ app.post('/api/metas/:id/ajustar', goalRoute((req) => goals.publicGoal(goals.adj
 // ---------- presentes, mídia e ações ----------
 app.get('/api/gifts', (_req, res) => res.json(gifts.list()));
 
+app.get('/api/gifts/resumo', (_req, res) => res.json(gifts.summary()));
+
 // Baixa a lista oficial de presentes do TikTok. Usa a live conectada,
 // ou o @ informado (precisa ser alguém que esteja ao vivo agora).
 let importing = null;
+async function refreshGifts(username, opts) {
+  importing ??= importTikTokGifts(username, opts).finally(() => { importing = null; });
+  const { gifts: list, method, region, raw } = await importing;
+  try { writeFileSync(path.join(DATA_DIR, 'gifts-raw.json'), JSON.stringify({ savedAt: new Date().toISOString(), method, region, responses: raw })); } catch { /* só diagnóstico */ }
+  return { ok: true, method, region, found: list.length, ...gifts.importMany(list, region) };
+}
+// Uma vez por semana, ao entrar na sua live, atualiza sozinho.
+let autoTried = 0;
+function autoRefreshGifts() {
+  const old = Date.now() - 7 * 24 * 60 * 60_000;
+  if (!isMyLive() || (gifts.data.importedAt || 0) > old || Date.now() - autoTried < 60 * 60_000) return;
+  autoTried = Date.now();
+  refreshGifts(live.status.username, { quiet: true })
+    .then((r) => console.log(`Presentes atualizados: ${r.total} ativos, ${r.added} novos, ${r.removed} desativados.`))
+    .catch((err) => console.error('Atualização automática dos presentes:', err.message));
+}
 app.post('/api/gifts/atualizar', async (req, res) => {
   const username = String(req.body?.username || '').trim()
     || (live.status.state === 'conectado' ? live.status.username : '');
   if (!username) return res.json({ needUser: true });
   try {
-    importing ??= importTikTokGifts(username).finally(() => { importing = null; });
-    const { gifts: list, method, raw } = await importing;
-    try { writeFileSync(path.join(DATA_DIR, 'gifts-raw.json'), JSON.stringify({ savedAt: new Date().toISOString(), method, responses: raw })); } catch { /* só diagnóstico */ }
-    res.json({ ok: true, method, found: list.length, ...gifts.importMany(list) });
+    res.json(await refreshGifts(username));
   } catch (err) {
     res.status(502).json({ error: err.message });
   }
@@ -240,7 +261,8 @@ app.delete('/api/midia/:file', (req, res) => {
   const f = req.params.file;
   const usedBy = actions.list().some((r) => r.media.file === f) ? 'numa ação'
     : goals.list().some((g) => g.media?.file === f) ? 'numa meta'
-      : wheels.list().some((w) => w.options.some((o) => o.media?.file === f)) ? 'numa roleta' : '';
+      : wheels.list().some((w) => w.options.some((o) => o.media?.file === f)) ? 'numa roleta'
+        : members.list().some((m) => m.file === f) ? 'num membro' : '';
   if (usedBy) return res.status(400).json({ error: `Essa mídia está sendo usada ${usedBy}. Troque ou apague antes.` });
   try { media.remove(req.params.file); res.json({ ok: true }); }
   catch (err) { res.status(400).json({ error: err.message }); }
@@ -276,6 +298,17 @@ app.post('/api/midia/:file/tocar', (req, res) => {
   broadcast({ kind: 'play', play: actions.play(fake, null, 'teste') });
   res.json({ ok: true });
 });
+
+// ---------- membros ----------
+app.get('/api/membros', (_req, res) => res.json(members.list()));
+app.post('/api/membros', goalRoute((req) => members.create(req.body)));
+app.put('/api/membros/:id', goalRoute((req) => members.update(req.params.id, req.body)));
+app.delete('/api/membros/:id', goalRoute((req) => { members.remove(req.params.id); }));
+app.post('/api/membros/:id/testar', goalRoute((req) => {
+  const m = members.list().find((x) => x.id === req.params.id);
+  if (!m) throw new Error('Vínculo não encontrado.');
+  broadcast({ kind: 'member', play: members.play(m) });
+}));
 
 // ---------- TTS ----------
 app.get('/api/tts', (_req, res) => res.json({ config: tts.config, windows: tts.isWindows }));
@@ -392,8 +425,9 @@ function broadcast(msg) {
 function publish(event) {
   // Atualiza rankings; follow repetido da mesma pessoa não vira alerta de novo.
   const likesBefore = session.data.totals.likes;
-  if (!session.record(event)) return;
   gifts.learn(event);
+  gifts.complete(event);
+  if (!session.record(event)) return;
   goals.handle(event);
   tts.handle(event, coinsOf);
   wheels.handle(event, coinsOf);
@@ -403,6 +437,7 @@ function publish(event) {
   for (const play of actions.match(event, likesBefore, session.data.totals.likes)) {
     broadcast({ kind: 'play', play });
   }
+  for (const play of members.handle(event)) broadcast({ kind: 'member', play });
   // Durante um combo o presente chega várias vezes; guarda só o final no histórico.
   if (!event.streaking && event.type !== 'like' && event.type !== 'member') {
     recent.push(event);
@@ -431,6 +466,7 @@ live.on('status', (status) => {
     if (newLive) { goals.resetForNewLive(); spotify.resetForNewLive(); }
     // Primeira conexão bem-sucedida: assume que é a sua live (dá pra trocar no painel).
     if (!config.myUsername) config = saveConfig({ myUsername: status.username });
+    autoRefreshGifts();
   }
   broadcast({ kind: 'status', status });
 });

@@ -1,5 +1,5 @@
 import { connectLive, escapeHtml } from '/shared/live-client.js';
-import { createGiftPicker, setupGiftRefresh } from './gift-picker.js';
+import { createGiftPicker } from './gift-picker.js';
 import { themeSelect, withTheme, previewOf, overlayBase } from './temas.js';
 
 const $ = (id) => document.getElementById(id);
@@ -206,7 +206,6 @@ port = info.port;
 media = await api('/api/midia');
 resetForm();
 await Promise.all([loadWheels(), api('/api/gifts').then((g) => picker.setGifts(g))]);
-setupGiftRefresh($('gift-refresh'), $('gift-refresh-msg'), () => api('/api/gifts').then((g) => picker.setGifts(g)));
 
 let refreshTimer;
 connectLive({

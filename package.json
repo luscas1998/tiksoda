@@ -1,6 +1,6 @@
 {
   "name": "tiksoda",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "App local para lives do TikTok: overlays, rankings e ações por presente.",
   "private": true,
   "type": "module",
@@ -9,6 +9,7 @@
     "start": "node src/main.js",
     "test": "node --test \"test/*.test.js\"",
     "dev": "node --watch src/main.js",
+    "presentes": "node scripts/presentes.mjs",
     "build:exe": "node scripts/build-exe.mjs"
   },
   "engines": {

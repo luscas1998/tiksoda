@@ -7,6 +7,7 @@
 <link rel="icon" href="/shared/icon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="256x256" href="/shared/icon.png">
 <link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="acoes.css">
 </head>
 <body data-page="config" data-title="Configurações" data-sub="Conta, desempenho e backup">
 <script src="shell.js"></script>
@@ -50,8 +51,19 @@
   </section>
 
   <section class="card">
+    <h2>Presentes</h2>
+    <p class="dica">A lista usada no app inteiro: ícone e valor de cada presente, guardados no seu PC. Os que saem do TikTok são desativados aqui e somem das escolhas; se voltarem, reativam sozinhos. A lista muda por país, então o melhor é atualizar durante a sua própria live. Ao entrar nela, o app também atualiza sozinho uma vez por semana.</p>
+    <div class="gift-sum"><b id="gift-total"></b><span id="gift-when" class="hint"></span></div>
+    <div class="row wrap"><button type="button" id="gift-refresh" data-dica="Precisa estar conectado numa live, ou digitar o @ de alguém que esteja ao vivo.">⟳ Atualizar lista</button><span id="gift-msg" class="msg"></span></div>
+    <details class="gift-all" id="gift-all"><summary>Ver todos</summary>
+      <div class="row wrap"><input id="gift-search" placeholder="Buscar pelo nome ou valor…" autocomplete="off"><label class="check"><input type="checkbox" id="gift-off"> Só desativados</label></div>
+      <div id="gift-grid" class="gift-grid"></div>
+    </details>
+  </section>
+
+  <section class="card">
     <h2>Backup</h2>
-    <p class="dica">Guarda ações, metas, roletas, TTS, ranking do mês, lista de presentes e o seu @ num arquivo. Use antes de trocar de PC ou de versão. Os áudios e vídeos ficam na pasta <code>midia</code> dentro da pasta de dados: copie ela junto.</p>
+    <p class="dica">Guarda ações, membros, metas, roletas, TTS, ranking do mês, lista de presentes e o seu @ num arquivo. Use antes de trocar de PC ou de versão. Os áudios e vídeos ficam na pasta <code>midia</code> dentro da pasta de dados: copie ela junto.</p>
     <div class="row wrap" style="margin-top:12px">
       <a class="button" href="/api/backup" download>Baixar backup</a>
       <label class="button secondary">Restaurar backup<input type="file" id="restore" accept=".json,application/json" hidden></label>

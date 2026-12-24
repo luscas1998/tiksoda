@@ -19,6 +19,7 @@
     upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/>',
     plug: '<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0V8z"/><path d="M12 18v4"/>',
     music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
     gavel: '<path d="M14 3l7 7M11 6l7 7M12.5 4.5l-5 5 7 7 5-5M10 13l-7 7M13 21h8"/>',
     gauge: '<path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/>',
   };
@@ -30,6 +31,7 @@
     { id: 'overlays', href: '/painel/overlays.html', icon: 'layers', label: 'Overlays' },
     { sep: true },
     { id: 'acoes', href: '/painel/acoes.html', icon: 'zap', label: 'Ações' },
+    { id: 'membros', href: '/painel/membros.html', icon: 'users', label: 'Membros' },
     { id: 'metas', href: '/painel/metas.html', icon: 'target', label: 'Metas' },
     { id: 'roleta', href: '/painel/roleta.html', icon: 'wheel', label: 'Roleta' },
     { id: 'leilao', href: '/painel/leilao.html', icon: 'gavel', label: 'Leilão' },

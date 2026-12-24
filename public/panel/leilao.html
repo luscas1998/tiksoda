@@ -19,17 +19,14 @@
   <section class="card">
     <h2>Novo leilão</h2>
     <form id="form" class="form">
-      <label>Título<input id="title" maxlength="40" placeholder="Leilão"></label>
-      <label>O que está valendo<input id="prize" maxlength="80" placeholder="Ex.: escolher a próxima música"></label>
-      <p class="dica">Opcional. Aparece no overlay embaixo do título.</p>
       <div class="field">
         <span class="label">Tempo</span>
         <div class="row time-row"><input id="min" type="number" min="0" max="60" aria-label="Minutos"><span>min</span><input id="sec" type="number" min="0" max="59" aria-label="Segundos"><span>s</span></div>
         <div class="seg" id="presets"><button type="button" class="chip" data-s="60">1 min</button><button type="button" class="chip" data-s="120">2 min</button><button type="button" class="chip" data-s="180">3 min</button><button type="button" class="chip" data-s="300">5 min</button></div>
-        <p class="dica">De 10 segundos a 1 hora. Antes de valer tem um 3, 2, 1. Nos 10 segundos finais o overlay fica vermelho, com contagem grande e som a cada segundo.</p>
+        <p class="dica">De 10 segundos a 1 hora. Antes de valer tem um 3, 2, 1. O relógio faz tic-tac a cada segundo; nos 10 finais o overlay fica vermelho, o som fica mais forte e cada presente aparece com o nome de quem mandou.</p>
       </div>
       <div class="row wrap">
-        <button type="submit" id="start">🔨 Iniciar leilão</button>
+        <button type="submit" id="start">▶ Iniciar</button>
         <button type="button" class="secondary" id="end">Encerrar agora</button>
         <button type="button" class="danger" id="clear">Cancelar</button>
         <span id="form-msg" class="msg"></span>
@@ -48,11 +45,12 @@
   <div class="col">
   <section class="card">
     <h2>Overlay</h2>
-    <p class="dica">Só aparece na tela com leilão rolando; o vencedor fica 1 minuto. Com o leilão parado, a prévia mostra um exemplo. Opções no link: <code>?top=3</code> <code>?sons=0</code> <code>?volume=50</code> <code>?tamanho=120</code></p>
+    <p class="dica">Só aparece na tela com o tempo rolando; o resultado fica 1 minuto. Parado, a prévia mostra um exemplo. Use só uma das versões na live, pra o som não sair dobrado. Opções no link: <code>?top=3</code> <code>?tictac=0</code> <code>?sons=0</code> <code>?volume=50</code> <code>?tamanho=120</code></p>
     <div class="ov-mini" style="margin-top:0">
+      <div class="seg" id="versao"><label><input type="radio" name="versao" value="leilao" checked> Completa</label><label><input type="radio" name="versao" value="leilao-compacto"> Compacta</label></div>
       <div class="row link-row"><input id="link" readonly><button class="secondary small" data-copy>Copiar</button></div>
-      <div class="theme-row">Tema <span id="theme-slot"></span><span class="tag">560 x 720</span></div>
-      <div class="preview au-preview"><iframe id="preview" tabindex="-1" title="Prévia"></iframe></div>
+      <div class="theme-row">Tema <span id="theme-slot"></span><span class="tag" id="size">560 x 640</span></div>
+      <div class="preview au-preview" id="box"><iframe id="preview" tabindex="-1" title="Prévia"></iframe></div>
     </div>
   </section>
   <section class="card">

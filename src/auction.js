@@ -16,7 +16,6 @@ const int = (v, min, max, def) => {
   const n = Math.round(Number(v));
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def;
 };
-const text = (v, max) => String(v ?? '').trim().slice(0, max);
 const keyOf = (u) => String(u?.id || u?.username || '');
 const EMPTY = { phase: 'parado', bids: {}, order: 0 };
 
@@ -36,8 +35,7 @@ export class Auction extends EventEmitter {
   get history() { return this.store.data.history || []; }
 
   configure(input = {}) {
-    const c = { title: 'Leilão', prize: '', seconds: 120, ...this.store.data.config, ...input };
-    this.store.data.config = { title: text(c.title, 40) || 'Leilão', prize: text(c.prize, 80), seconds: int(c.seconds, 10, 3600, 120) };
+    this.store.data.config = { seconds: int(input.seconds ?? this.store.data.config?.seconds, 10, 3600, 120) };
     this.save();
     return this.config;
   }
@@ -51,7 +49,7 @@ export class Auction extends EventEmitter {
     if (['contagem', 'valendo', 'apurando'].includes(this.run.phase)) throw new Error('Já tem um leilão rolando.');
     const c = this.configure(input);
     const startsAt = Date.now() + this.times.prep;
-    this.run = { ...EMPTY, bids: {}, id: String(Date.now()), phase: 'contagem', title: c.title, prize: c.prize, startsAt, endsAt: startsAt + c.seconds * 1000 };
+    this.run = { ...EMPTY, bids: {}, id: String(Date.now()), phase: 'contagem', startsAt, endsAt: startsAt + c.seconds * 1000 };
     this.changed();
     this.resume();
   }
@@ -78,7 +76,7 @@ export class Auction extends EventEmitter {
     this.run.phase = 'fim';
     const [winner] = this.ranking();
     this.store.data.history = [{
-      at: Date.now(), title: this.run.title, prize: this.run.prize, winner: winner || null,
+      at: Date.now(), winner: winner || null,
       total: this.ranking().reduce((n, b) => n + b.coins, 0), people: this.ranking().length,
     }, ...this.history].slice(0, 20);
     this.changed();
@@ -133,8 +131,8 @@ export class Auction extends EventEmitter {
   ranking() { return Object.values(this.run.bids).sort((a, b) => b.coins - a.coins || a.order - b.order); }
 
   publicState() {
-    const { phase, title, prize, startsAt, endsAt } = this.run;
+    const { phase, startsAt, endsAt } = this.run;
     const all = this.ranking();
-    return { phase, title, prize, startsAt, endsAt, top: all.slice(0, TOP), people: all.length, total: all.reduce((n, b) => n + b.coins, 0), config: this.config, history: this.history };
+    return { phase, startsAt, endsAt, top: all.slice(0, TOP), people: all.length, total: all.reduce((n, b) => n + b.coins, 0), config: this.config, history: this.history };
   }
 }

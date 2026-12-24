@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TikSoda · Membros</title>
+<link rel="icon" href="/shared/icon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="256x256" href="/shared/icon.png">
+<link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="acoes.css">
+<link rel="stylesheet" href="tts.css">
+<link rel="stylesheet" href="musica.css">
+</head>
+<body data-page="membros" data-title="Membros" data-sub="Quando a pessoa que você escolher mandar o presente que você escolher, o vídeo dela aparece na tela.">
+<script src="shell.js"></script>
+
+<main class="acoes musica">
+  <div class="col">
+  <section class="card">
+    <h2 id="form-title">Novo membro</h2>
+    <form id="form" class="form">
+      <label>@ da pessoa<input id="username" list="people" placeholder="@usuario" maxlength="80" autocomplete="off"></label>
+      <p class="dica">O @ do perfil, não o apelido. Quem mandou presente ou curtiu na live atual aparece como sugestão. Depois do primeiro presente, continua funcionando mesmo se a pessoa trocar de @.</p>
+      <datalist id="people"></datalist>
+      <div class="field">
+        <span class="label">Presente</span>
+        <p class="dica">O vídeo aparece no primeiro presente; um combo mostra uma vez só. A mesma pessoa pode ter outros vídeos, com outros presentes.</p>
+        <details class="pick" id="pick"><summary><span class="chosen-gift" id="gift-chosen"></span><span class="hint">trocar</span></summary>
+          <input id="gift-search" placeholder="Buscar ou digitar o nome do presente…" autocomplete="off">
+          <div id="gift-grid" class="gift-grid"></div>
+          <p class="hint" id="gift-empty"></p>
+        </details>
+      </div>
+      <div class="field">
+        <span class="label">Vídeo</span>
+        <p class="dica">Vertical (9:16), do seu PC. O mais garantido é MP4 (H.264). O app guarda uma cópia, então dá pra mover ou apagar o original. Também aceita imagem e GIF, que ficam 8 segundos.</p>
+        <div class="row wrap">
+          <label class="button secondary small">Escolher do PC<input type="file" id="upload" accept="video/mp4,video/webm,video/quicktime,image/*" hidden></label>
+          <select id="file" aria-label="Vídeo já enviado"></select>
+        </div>
+        <span id="up-msg" class="msg"></span>
+        <div class="mb-shot" id="shot" hidden></div>
+        <label>Volume <b id="vol-val">100%</b><input id="volume" type="range" min="0" max="100" step="5" value="100"></label>
+      </div>
+      <div class="row wrap">
+        <button type="submit" id="save">Adicionar</button>
+        <button type="button" class="secondary" id="cancel" hidden>Cancelar edição</button>
+        <span id="form-msg" class="msg"></span>
+      </div>
+    </form>
+  </section>
+  </div>
+
+  <div class="col">
+  <section class="card">
+    <h2>Seus membros</h2>
+    <ul id="list" class="rules"></ul>
+  </section>
+  <section class="card">
+    <h2>Overlay</h2>
+    <p class="dica">Um link só pra todos. Se vários mandarem juntos, os vídeos tocam um depois do outro. Opções no link: <code>?volume=80</code> <code>?preencher=1</code> (corta as sobras se o vídeo não for 9:16)</p>
+    <div class="row link-row"><input id="link" readonly><button class="secondary small" id="copy">Copiar</button></div>
+    <div class="theme-row"><span class="tag">1080 x 1920</span></div>
+    <div class="preview mb-preview"><iframe src="/overlay/membros?previa=1" tabindex="-1" title="Prévia"></iframe></div>
+  </section>
+  </div>
+</main>
+
+<script type="module" src="membros.js"></script>
+</body>
+</html>

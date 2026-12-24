@@ -158,13 +158,23 @@ O chat pede música no seu Spotify e o overlay `/overlay/musica` mostra o que es
 
 ## Leilão (aba Leilão do painel)
 
-Você define o tempo e inicia. Quem mandar mais moedas em presentes até o fim ganha. Overlay: `/overlay/leilao`.
+Você define o tempo e inicia. O overlay mostra só o tempo e quem mandou quantas moedas dentro dele.
 
-- Começa com 3, 2, 1. Mostra o tempo, o placar e cada lance. Nos últimos 10 segundos fica vermelho, com número gigante e som a cada segundo.
+- `/overlay/leilao`: tempo, até 5 pessoas e o vencedor no fim. `/overlay/leilao-compacto`: tempo e os 3 primeiros.
+- Começa com 3, 2, 1. Relógio com tic-tac; nos 10 segundos finais fica vermelho e mostra cada presente chegando.
 - Combos contam enquanto sobem. Empate: ganha quem chegou no valor primeiro.
-- Quando o tempo acaba, espera 3 segundos pelos presentes que ainda estão chegando do TikTok, e então mostra o vencedor por 1 minuto.
-- O histórico com vencedor e @ fica no painel. Se o app fechar no meio, o leilão continua ao abrir.
-- Opções do overlay: `?top=5`, `?sons=0`, `?volume=70`, `?tamanho=120`.
+- Quando o tempo acaba, espera 3 segundos pelos presentes que ainda estão chegando do TikTok, e então mostra o resultado por 1 minuto.
+- Se o app fechar no meio, continua ao abrir. Opções: `?top=5`, `?tictac=0`, `?sons=0`, `?volume=70`, `?tamanho=120`.
+
+## Membros (aba Membros do painel)
+
+Ligue uma pessoa (@), um presente e um vídeo vertical do seu PC. Quando ela mandar o presente, o vídeo aparece em `/overlay/membros` (1080 x 1920). O link é um só pra todos, e os vídeos entram em fila. Combo mostra uma vez.
+
+## Presentes (Configurações)
+
+A lista usada no app inteiro, com ícone e valor, vem em `public/presentes`. O botão "Atualizar lista" baixa a oficial do TikTok, soma os novos e desativa os que saíram. Ela muda por país: um presente só é desativado se não estiver na última lista de nenhum país nos últimos 30 dias nem tiver aparecido em live nos últimos 7. Na sua live, atualiza sozinha uma vez por semana.
+
+Pra guardar no projeto o que o app já capturou: `npm run presentes`.
 
 ## Ranking mensal
 

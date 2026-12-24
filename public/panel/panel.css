@@ -310,3 +310,10 @@ code { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; backg
 /* Animações desligadas em Configurações */
 .no-anim *, .no-anim *::before, .no-anim *::after { animation: none !important; transition: none !important; }
 .ov-name { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.gift-sum { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 4px 0 12px; }
+.gift-sum b { font-size: 18px; }
+.gift-all { margin-top: 12px; }
+.gift-all summary { cursor: pointer; color: var(--muted); margin-bottom: 10px; }
+.gift-all .gift { cursor: default; }
+.gift-all .gift.off img { filter: grayscale(1); opacity: .5; }
+.gift-all .gift-grid { max-height: 420px; margin-top: 10px; }

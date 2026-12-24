@@ -59,7 +59,7 @@
   let atual = null;
 
   function render(music) {
-    const g = music?.offer?.gift || (PREVIA ? { giftName: '', image: '' } : null);
+    const g = music?.offer?.gift || (PREVIA ? { giftName: 'Exemplo', image: '/presentes/5655.webp' } : null);
     $('caixa').hidden = !g;
     const chave = g ? `${g.giftName}|${g.image}` : '';
     if (!g || chave === atual) return;
@@ -87,6 +87,12 @@
   }
 
   render(null);
+  // Prévia do painel: mostra também a comemoração, de tempos em tempos.
+  if (PREVIA) {
+    const exemplo = () => comemorar({ kind: 'protegida', user: { nickname: 'Maria 🌸' } });
+    setTimeout(exemplo, 1500);
+    setInterval(exemplo, 12_000);
+  }
   connectLive({ onHello: ({ music }) => render(music), onMusic: render, onMusicBoost: comemorar });
 </script>
 </body>

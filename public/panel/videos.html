@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TikSoda · Vídeos</title>
+<link rel="icon" href="/shared/icon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="256x256" href="/shared/icon.png">
+<link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="acoes.css">
+<link rel="stylesheet" href="tts.css">
+<link rel="stylesheet" href="musica.css">
+<link rel="stylesheet" href="videos.css">
+</head>
+<body data-page="videos" data-title="Vídeos" data-sub="YouTube: o chat pede e você aceita antes de ir pra tela">
+<script src="shell.js"></script>
+
+<main class="acoes musica">
+  <div class="col">
+  <section class="card">
+    <div class="feed-head"><h2>Esperando você aceitar</h2><button class="secondary small" id="clear">Limpar tudo</button></div>
+    <p class="dica">Nada aparece na live antes de você aceitar. Clique na imagem pra ver o vídeo no YouTube. Quem é recusado depois de furar a fila com presente recebe o fura-fila de volta.</p>
+    <ul id="requests" class="vd-list"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Na tela</h2>
+    <p class="hint warn" id="warn" hidden></p>
+    <div class="np">
+      <div class="np-capa vd-capa" id="now-img"></div>
+      <div class="np-info"><b id="now-title">Nenhum vídeo</b><span id="now-author"></span><small id="now-user"></small></div>
+    </div>
+    <div class="row wrap np-ctrl">
+      <button class="secondary small" id="pause" title="Pausar">⏸</button>
+      <button class="secondary small" id="skip" title="Tirar da tela">⏭</button>
+      <span class="hint" id="now-info"></span>
+    </div>
+    <form id="add" class="row vd-add">
+      <input id="add-text" placeholder="Colar um link do YouTube…" maxlength="300">
+      <button type="submit">Pôr na fila</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Fila</h2>
+    <p class="dica">⭐ passa na frente · ✖ tira da fila.</p>
+    <ul id="queue" class="vd-list"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Últimos pedidos</h2>
+    <ul id="log" class="log"><li class="empty-msg">Nada ainda.</li></ul>
+  </section>
+  </div>
+
+  <div class="col">
+  <section class="card">
+    <h2>Overlay</h2>
+    <p class="dica">Tamanho: 640 x 620. O vídeo só toca com este link aberto no seu programa de live. A prévia mostra só a imagem.</p>
+    <div class="ov-mini">
+      <div class="row link-row"><input id="link" readonly><button class="secondary small" data-copy>Copiar</button></div>
+      <div class="theme-row">Tema <span id="theme-slot"></span></div>
+      <div class="preview vd-preview"><iframe id="preview" tabindex="-1" title="Prévia"></iframe></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="feed-head">
+      <h2>Pedidos pelo chat</h2>
+      <label class="check big"><span class="switch"><input type="checkbox" id="enabled"><span></span></span> Ligado</label>
+    </div>
+    <form id="form" class="form">
+      <label data-dica="Seguido do nome do vídeo ou de um link do YouTube. Pra aceitar mais de um comando, separe por vírgula. O primeiro é o que aparece no overlay.">Comandos pra pedir<input id="command" placeholder="!video, !clipe" maxlength="200"></label>
+      <div class="field">
+        <span class="label">Quem pode pedir</span>
+        <div class="seg who" id="who"></div>
+        <label class="mincoins" id="min-row">Mínimo de coins já enviados nesta live<input type="number" min="1" id="min-coins"></label>
+        <p class="dica">Marque um ou mais. A pessoa precisa ser de pelo menos um dos grupos.</p>
+      </div>
+      <div class="grid3">
+        <label data-dica="O vídeo sai da tela depois desse tempo, mesmo que não tenha acabado.">Tempo na tela (s)<input id="max-seconds" type="number" min="10" max="1800"></label>
+        <label>Espera por pessoa (s)<input id="cooldown" type="number" min="0" max="3600"></label>
+        <label>Pedidos por pessoa<input id="max-per-user" type="number" min="1" max="20"></label>
+        <label>Máx. de pedidos<input id="max-queue" type="number" min="1" max="50"></label>
+      </div>
+      <label>Volume <b id="volume-val"></b><input id="volume" type="range" min="0" max="100" step="5"></label>
+      <label class="check" data-dica="A música volta sozinha quando os vídeos acabam."><input type="checkbox" id="pause-music"> Pausar o Spotify durante o vídeo</label>
+      <div class="field">
+        <span class="label">Filtros</span>
+        <label>Palavras ou canais bloqueados (separe por vírgula)<textarea id="blocked-words" rows="2"></textarea></label>
+        <label>Usuários que não podem pedir nem votar (@, separe por vírgula)<textarea id="ignored-users" rows="2"></textarea></label>
+      </div>
+
+      <div class="field gift-box">
+        <div class="feed-head">
+          <span class="label">⭐ Presente que fura a fila</span>
+          <label class="check"><span class="switch"><input type="checkbox" id="prio-enabled"><span></span></span></label>
+        </div>
+        <p class="dica">O pedido da pessoa passa na frente, mas ainda espera você aceitar. Se ela não pediu nada, fica guardado até o fim da live.</p>
+        <details class="pick" id="prio-pick"><summary><span class="chosen-gift" id="prio-chosen"></span><span class="hint">trocar</span></summary>
+          <input id="prio-search" placeholder="Buscar ou digitar o nome do presente…" autocomplete="off">
+          <div id="prio-grid" class="gift-grid"></div>
+          <p class="hint" id="prio-empty"></p>
+        </details>
+      </div>
+
+      <div class="field gift-box">
+        <div class="feed-head">
+          <span class="label">Tirar o vídeo pelo chat</span>
+          <label class="check"><span class="switch"><input type="checkbox" id="skip-enabled"><span></span></span></label>
+        </div>
+        <p class="dica">Com um vídeo na tela, o comando vale pro vídeo e não pra música.</p>
+        <div class="grid3">
+          <label>Comandos<input id="skip-command" maxlength="200"></label>
+          <label>Votos pra tirar<input id="skip-votes" type="number" min="1" max="50"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="mods-skip"> Moderador tira na hora, sem votação</label>
+      </div>
+      <div class="row"><button type="submit">Salvar</button><span id="form-msg" class="msg"></span></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Busca pelo nome <span class="tag" id="key-tag"></span></h2>
+    <p class="dica">Opcional. Sem a chave, o pedido por nome chega aqui com o botão Procurar e você cola o link. Com a chave, o TikSoda já traz o vídeo, umas 100 buscas por dia. A chave fica só neste PC e não vai no backup.</p>
+    <details id="key-box"><summary>Usar uma chave do Google</summary>
+      <ol class="steps">
+        <li>Entre em <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a> com a sua conta Google e clique em <b>Ativar</b>.</li>
+        <li>Em <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credenciais</a>, clique em <b>Criar credenciais</b> e depois em <b>Chave de API</b>.</li>
+        <li>Copie a chave e cole aqui:
+          <form id="key-form" class="row"><input id="key" type="password" autocomplete="off" placeholder="Chave de API"><button type="submit">Salvar</button></form></li>
+      </ol>
+      <button class="secondary small" id="key-off" hidden>Apagar a chave</button>
+    </details>
+  </section>
+  </div>
+</main>
+
+<script type="module" src="videos.js"></script>
+</body>
+</html>

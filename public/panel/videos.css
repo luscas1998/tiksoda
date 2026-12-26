@@ -1,0 +1,14 @@
+.vd-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.vd-list li:not(.empty-msg) { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 12px; align-items: center; padding: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; }
+.vd-list li.nv1 { border-color: var(--warn); }
+.vd-img { display: grid; place-items: center; width: 120px; height: 68px; border-radius: 8px; background: var(--card-2) center/cover; text-decoration: none; font-size: 24px; }
+.vd-info { display: grid; gap: 2px; min-width: 0; font-size: 13px; color: var(--muted); }
+.vd-info b { color: var(--text); font-size: 14px; overflow-wrap: anywhere; }
+.vd-info small { color: var(--warn); font-weight: 600; }
+.vd-btns { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+.vd-btns input { order: -1; flex: 1 1 100%; }
+.vd-capa { width: 128px; }
+.vd-add { margin-top: 12px; }
+.vd-preview { width: 448px; max-width: 100%; height: 434px; }
+.vd-preview iframe { width: 640px; height: 620px; transform: scale(.7); transform-origin: 0 0; }
+#key-box summary { cursor: pointer; font-weight: 600; margin: 10px 0; }

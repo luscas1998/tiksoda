@@ -18,6 +18,7 @@ import { importTikTokGifts } from './giftImport.js';
 import { TextToSpeech } from './tts.js';
 import { Wheels } from './wheels.js';
 import { Spotify } from './spotify.js';
+import { Videos } from './videos.js';
 import { Auction } from './auction.js';
 import { Members } from './members.js';
 import { ChatTest } from './chatTest.js';
@@ -73,6 +74,7 @@ const monthly = new MonthlyRanking(DATA_DIR);
 const tts = new TextToSpeech(DATA_DIR);
 const wheels = new Wheels(DATA_DIR, media);
 const spotify = new Spotify(DATA_DIR, PORT);
+const videos = new Videos(DATA_DIR);
 const auction = new Auction(DATA_DIR);
 const members = new Members(DATA_DIR, media);
 const chatTest = new ChatTest();
@@ -131,7 +133,7 @@ app.post('/api/sair', (_req, res) => {
 
 // ---------- backup das configurações ----------
 // Ações, metas, roletas, TTS, ranking mensal e o @. As mídias ficam em data/midia (copie a pasta).
-const BACKUP_FILES = ['config.json', 'acoes.json', 'metas.json', 'roletas.json', 'tts.json', 'mensal.json', 'gifts.json', 'spotify.json', 'membros.json', 'jogos.json'];
+const BACKUP_FILES = ['config.json', 'acoes.json', 'metas.json', 'roletas.json', 'tts.json', 'mensal.json', 'gifts.json', 'spotify.json', 'membros.json', 'jogos.json', 'videos.json'];
 app.get('/api/backup', (_req, res) => {
   const files = {};
   for (const f of BACKUP_FILES) {
@@ -158,6 +160,8 @@ app.post('/api/backup', express.json({ limit: '50mb' }), (req, res) => {
   tts.update({});
   spotify.store.data = { ...spotify.store.load() };
   spotify.update({});
+  videos.store.data = { ...videos.store.load() };
+  videos.update({});
   gifts.reload();
   members.store.data = members.store.load();
   games.reload(); games.changed();
@@ -380,6 +384,34 @@ app.post('/api/spotify/:acao(tocar|pausar|proxima|anterior)', async (req, res) =
   try { await spotify.control(req.params.acao); res.json({ ok: true }); } catch (err) { res.status(400).json({ error: err.message }); }
 });
 
+// ---------- Vídeos do YouTube ----------
+app.get('/api/videos', (_req, res) => res.json({ config: videos.config, history: videos.history, ...videos.publicState() }));
+app.put('/api/videos', goalRoute((req) => ({ config: videos.update(req.body || {}) })));
+const videoRoute = (fn) => async (req, res) => {
+  try { res.json((await fn(req)) ?? { ok: true }); } catch (err) { res.status(400).json({ error: err.message }); }
+};
+app.post('/api/videos/chave', videoRoute((req) => videos.setKey(req.body?.key)));
+app.post('/api/videos/adicionar', videoRoute((req) => videos.add(String(req.body?.text || '').trim())));
+app.post('/api/videos/limpar', videoRoute(() => videos.clear()));
+app.post('/api/videos/player', videoRoute((req) => { videos.report(req.body); })); // o overlay avisando onde está
+app.post('/api/videos/:acao(tocar|pausar|pular)', videoRoute((req) => { videos.control(req.params.acao); }));
+app.post('/api/videos/pedido/:uid/aceitar', videoRoute((req) => videos.approve(req.params.uid, String(req.body?.link || '').trim())));
+app.post('/api/videos/pedido/:uid/remover', videoRoute((req) => { videos.remove(req.params.uid); }));
+app.post('/api/videos/pedido/:uid/furar', videoRoute((req) => { videos.promote(req.params.uid); }));
+
+// O Spotify para enquanto o vídeo toca e volta quando os vídeos acabam (só se foi o vídeo que parou).
+let musicPaused = false;
+videos.on('playing', () => {
+  if (musicPaused || !videos.config.pauseMusic || !spotify.connected || !spotify.now?.isPlaying) return;
+  musicPaused = true;
+  spotify.control('pausar').catch((err) => { musicPaused = false; console.error('Pausar a música:', err.message); });
+});
+videos.on('free', () => {
+  if (!musicPaused) return;
+  musicPaused = false;
+  spotify.control('tocar').catch((err) => console.error('Voltar a música:', err.message));
+});
+
 // ---------- Leilão ----------
 const auctionRoute = (fn) => (req, res) => {
   try { fn(req); res.json(auction.publicState()); } catch (err) { res.status(400).json({ error: err.message }); }
@@ -472,7 +504,8 @@ function publish(event) {
   goals.handle(event);
   tts.handle(event, coinsOf);
   wheels.handle(event, coinsOf);
-  spotify.handle(event, coinsOf);
+  // Com vídeo na tela, o !pular é do vídeo, não da música.
+  if (!videos.handle(event, coinsOf)) spotify.handle(event, coinsOf);
   auction.handle(event);
   if (isMyLive() && !event.simulated) monthly.record(event);
   for (const play of actions.match(event, likesBefore, session.data.totals.likes)) {
@@ -492,10 +525,17 @@ function publish(event) {
   broadcast({ kind: 'event', event });
 }
 
-wss.on('connection', (socket) => {
+wss.on('connection', (socket, req) => {
+  // O overlay de vídeo se identifica: sem ele aberto a fila espera.
+  if (req.url.includes('papel=video')) {
+    socket.isPlayer = true;
+    const count = () => videos.setPlayers([...wss.clients].filter((c) => c.isPlayer && c.readyState === 1).length);
+    socket.on('close', count);
+    count();
+  }
   socket.send(JSON.stringify({
     kind: 'hello', status: live.status, recent,
-    rankings: session.rankings(), monthly: monthly.rankings(), goals: goals.publicList(), wheels: wheels.list(), music: spotify.publicState(), auction: auction.publicState(), chatTest: chatTest.running, games: games.publicState(),
+    rankings: session.rankings(), monthly: monthly.rankings(), goals: goals.publicList(), wheels: wheels.list(), music: spotify.publicState(), videos: videos.publicState(), auction: auction.publicState(), chatTest: chatTest.running, games: games.publicState(),
   }));
 });
 
@@ -510,7 +550,7 @@ live.on('status', (status) => {
     lastLive = Date.now();
     const newLive = status.roomId && session.data.roomId !== status.roomId;
     session.ensureRoom(status.roomId);
-    if (newLive) { goals.resetForNewLive(); spotify.resetForNewLive(); }
+    if (newLive) { goals.resetForNewLive(); spotify.resetForNewLive(); videos.resetForNewLive(); }
     // Primeira conexão bem-sucedida: assume que é a sua live (dá pra trocar no painel).
     if (!config.myUsername) config = saveConfig({ myUsername: status.username });
     autoRefreshGifts();
@@ -529,6 +569,8 @@ games.on('done', (done) => broadcast({ kind: 'game-done', done }));
 games.on('lists', () => broadcast({ kind: 'game-lists' }));
 auction.on('state', (state) => broadcast({ kind: 'auction', auction: state }));
 auction.on('bid', (bid) => broadcast({ kind: 'auction-bid', bid }));
+videos.on('state', (state) => broadcast({ kind: 'videos', videos: state }));
+for (const name of ['request', 'approved', 'vote', 'boost', 'log']) videos.on(name, (data) => broadcast({ kind: `video-${name}`, data }));
 spotify.on('state', (music) => broadcast({ kind: 'music', music }));
 spotify.on('request', (request) => broadcast({ kind: 'music-request', request }));
 spotify.on('vote', (vote) => broadcast({ kind: 'music-vote', vote }));
@@ -552,7 +594,7 @@ goals.on('complete', (g) => {
 });
 
 function shutdown() {
-  session.flush(); monthly.flush(); spotify.flush();
+  session.flush(); monthly.flush(); spotify.flush(); videos.flush();
   try { goals.store.save(); } catch { /* sem disco */ }
   live.disconnect().finally(() => process.exit(0));
   setTimeout(() => process.exit(0), 1500);

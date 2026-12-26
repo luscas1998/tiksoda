@@ -116,6 +116,15 @@ export const OVERLAYS = [
     themes: true,
   },
   {
+    slug: 'video',
+    name: 'Vídeo do YouTube',
+    description: 'O vídeo que o chat pediu e você aceitou, com quem pediu, o tempo, os votos do !pular e a fila. Some quando não tem vídeo. Aceite os pedidos na aba Vídeos.',
+    size: '640 x 620',
+    options: 'fila=3 (próximos; 0 esconde) · votos=0 · avisos=0 · comandos=0 (sem os comandos passando) · volume=60 · tamanho=120',
+    ready: true,
+    themes: true,
+  },
+  {
     slug: 'especial',
     name: 'Presente especial (música)',
     description: 'O presente especial pulsando na tela, com texto em arco-íris. Comemora com o nome de quem mandou. Escolha o presente na aba Música.',

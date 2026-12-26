@@ -22,7 +22,7 @@ const SCOPES = 'user-read-currently-playing user-read-playback-state user-modify
 
 // Quem pode: 'todos' libera geral; senão basta a pessoa ser de um dos grupos marcados.
 export const WHO = ['todos', 'seguidor', 'amigo', 'fa', 'assinante', 'moderador', 'presente'];
-const WHO_LABEL = {
+export const WHO_LABEL = {
   seguidor: 'seguidores', amigo: 'amigos', fa: 'fã-clube (Heart Me)', assinante: 'assinantes', moderador: 'moderadores', presente: 'quem mandou presente',
 };
 
@@ -63,22 +63,22 @@ const DEFAULTS = {
   soundVolume: 70,
 };
 
-const clamp = (n, min, max, def) => {
+export const clamp = (n, min, max, def) => {
   const v = Math.round(Number(n));
   return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def;
 };
-const plain = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-const list = (s) => String(s || '').split(/[,\n]/).map((w) => plain(w).replace(/^@/, '').trim()).filter(Boolean);
-const whoList = (v) => {
+export const plain = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+export const list = (s) => String(s || '').split(/[,\n]/).map((w) => plain(w).replace(/^@/, '').trim()).filter(Boolean);
+export const whoList = (v) => {
   const arr = (Array.isArray(v) ? v : [v]).filter((x) => WHO.includes(x));
   return arr.length && !arr.includes('todos') ? arr : ['todos'];
 };
-const giftOf = (g) => {
+export const giftOf = (g) => {
   const giftId = String(g?.giftId || '').trim().slice(0, 40);
   const giftName = String(g?.giftName || '').trim().slice(0, 80);
   return giftId || giftName ? { giftId, giftName, image: String(g.image || '').slice(0, 500) } : null;
 };
-const keyOf = (user) => String(user?.id || plain(user?.username));
+export const keyOf = (user) => String(user?.id || plain(user?.username));
 const b64url = (buf) => buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 function trackOf(t) {

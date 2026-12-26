@@ -54,6 +54,7 @@ O LIVE Studio não aceita `localhost` nem `127.0.0.1` no campo de link, por isso
 | TTS (comentários em voz alta) | `/overlay/tts` | pronto |
 | Contadores (likes, seguidores, shares, coins, espectadores, presentes) | `/overlay/contadores` | pronto |
 | Tocando agora (Spotify) | `/overlay/musica` | pronto |
+| Vídeo do YouTube | `/overlay/video` | pronto |
 
 ### Temas
 
@@ -156,6 +157,20 @@ O chat pede música no seu Spotify e o overlay `/overlay/musica` mostra o que es
 - **Comandos:** cada campo aceita vários, separados por vírgula (`!musica, !pedir`). Maiúscula e acento não fazem diferença; vale também pro TTS e pra roleta.
 - O overlay tem botões de pausar e pular (`?botoes=0` tira) e mostra a votação do `!pular` (quem votou, até zerar, e quantos faltam), a fila com quem pediu e o que cada presente faz.
 - Opções do overlay: `?capa=0`, `?pedido=0`, `?barra=0`, `?avisos=0` (sem os avisos de pedido, voto e presente), `?votos=0`, `?oferta=0` (sem a linha dos presentes), `?quem=0` (sem o aviso de quem pode pedir), `?comandos=0` (sem os comandos passando), `?fila=10` (próximos pedidos; 0 esconde), `?pausada=0` (some quando pausa), `?tamanho=120`.
+
+## Vídeos do YouTube (aba Vídeos do painel)
+
+O chat pede um vídeo com `!video` e o overlay `/overlay/video` toca, com som, um por vez.
+
+- **Nada aparece sem você aceitar:** o pedido espera na aba Vídeos (o número fica no menu, em qualquer aba) e só entra na fila quando você clica em **Aceitar**.
+- **Pedir:** `!video link do YouTube` ou `!video nome`. Sem chave do Google, o pedido por nome chega com o botão **Procurar** e você cola o link. Com uma chave gratuita da YouTube Data API v3, o TikSoda já traz o vídeo (umas 100 buscas por dia). A chave fica só no PC, fora do backup.
+- **Tempo na tela:** 2 minutos por padrão; depois disso o vídeo sai e vem o próximo.
+- **Tirar:** `!pular` por votação ou moderador. Com vídeo na tela, o comando vale pro vídeo, não pra música.
+- **Spotify:** pausa durante o vídeo e volta quando a fila acaba (dá pra desligar).
+- **⭐ Presente que fura a fila:** passa na frente, mas ainda precisa ser aceito. Se for recusado ou não tocar, o fura-fila volta pra pessoa.
+- O vídeo só toca com o overlay aberto no programa de live. Vídeos que o dono não deixa tocar fora do YouTube são pulados.
+- Opções do overlay: `?fila=3`, `?votos=0`, `?avisos=0`, `?comandos=0`, `?volume=60`, `?tamanho=120`.
+- Transmitir vídeo de outras pessoas pode gerar restrição por direitos autorais ou conteúdo não original no TikTok.
 
 ## Jogos (aba Jogos do painel)
 

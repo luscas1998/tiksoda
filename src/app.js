@@ -8,7 +8,7 @@ import os from 'node:os';
 // ou pelo TikSoda.exe.
 
 export const PACKAGED = !!process.pkg;
-export const VERSION = '0.14.1';
+export const VERSION = '0.15.0';
 export const PORT = Number(process.env.PORT) || 3330;
 export const PANEL_URL = `http://localhost:${PORT}/painel/`;
 // TIKSODA_SEM_PAINEL=1 não abre janela (usado nos testes).

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- O player do YouTube só funciona se souber de que página está sendo aberto. -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>TikSoda · Vídeo do YouTube</title>
+<link rel="stylesheet" href="/shared/temas.css">
+<script src="/shared/tema.js"></script>
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  body { font-family: var(--ov-font); color: var(--ov-text); padding: 12px; box-sizing: border-box; --s: 1; }
+  .wrap { display: grid; gap: calc(8px * var(--s)); width: calc(616px * var(--s)); max-width: 100%; }
+  [hidden] { display: none !important; }
+  .card {
+    background: var(--ov-bg); border: var(--ov-border-w) solid var(--ov-border); border-radius: var(--ov-radius);
+    box-shadow: var(--ov-shadow); padding: calc(10px * var(--s)); box-sizing: border-box; display: grid; gap: calc(8px * var(--s)); min-width: 0;
+    animation: entra .4s ease-out both;
+  }
+  .topo { display: flex; align-items: center; gap: calc(10px * var(--s)); min-width: 0; text-shadow: var(--ov-text-shadow); }
+  .av { width: calc(38px * var(--s)); height: calc(38px * var(--s)); border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--ov-accent) center/cover; font-weight: 800; }
+  .txt { min-width: 0; flex: 1; display: grid; }
+  .txt > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .quem { font-size: calc(14px * var(--s)); font-weight: 700; color: var(--ov-gold); }
+  .titulo { font-size: calc(17px * var(--s)); font-weight: 700; }
+  .tempo { flex: none; font-size: calc(18px * var(--s)); font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ov-accent-2); }
+  .tela { position: relative; aspect-ratio: 16 / 9; background: #000 center/cover; overflow: hidden; border-radius: calc(var(--ov-radius) * .5); }
+  .em-pe .tela { aspect-ratio: 9 / 16; width: calc(222px * var(--s)); justify-self: center; }
+  .tela iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .trilho { height: calc(5px * var(--s)); border-radius: 9px; background: var(--ov-track); overflow: hidden; }
+  .trilho i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--ov-accent), var(--ov-accent-2)); transition: width 1s linear; }
+  .votos { display: flex; align-items: center; gap: calc(8px * var(--s)); font-size: calc(15px * var(--s)); font-weight: 700; text-shadow: var(--ov-text-shadow); min-width: 0; }
+  .votos b { color: var(--ov-accent-2); flex: none; }
+  .votos span { flex: none; }
+  .votos .nomes { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ov-gold); }
+  .som { font-size: calc(14px * var(--s)); font-weight: 700; color: var(--ov-gold); cursor: pointer; }
+  .fila { display: grid; gap: 4px; }
+  .fila > div { display: flex; gap: calc(8px * var(--s)); align-items: center; background: var(--ov-bg); border-radius: calc(var(--ov-radius) * .6); padding: calc(5px * var(--s)) calc(10px * var(--s)); font-size: calc(14px * var(--s)); text-shadow: var(--ov-text-shadow); min-width: 0; }
+  .fila .n { color: var(--ov-accent-2); font-weight: 800; flex: none; }
+  .fila .m { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fila .q { flex: none; max-width: 40%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ov-gold); font-weight: 700; }
+  .letreiro { overflow: hidden; white-space: nowrap; background: var(--ov-bg); border-radius: calc(var(--ov-radius) * .6); padding: calc(6px * var(--s)) 0; font-size: calc(16px * var(--s)); font-weight: 700; text-shadow: var(--ov-text-shadow); }
+  .letreiro > div { display: inline-flex; animation: letreiro var(--tempo, 20s) linear infinite; }
+  .letreiro span { flex: none; padding-right: calc(34px * var(--s)); }
+  .letreiro b { color: var(--ov-accent-2); }
+  #avisos { display: grid; gap: calc(6px * var(--s)); }
+  .aviso { background: var(--ov-bg-strong); border-radius: calc(var(--ov-radius) * .6); padding: calc(8px * var(--s)) calc(12px * var(--s)); font-size: calc(15px * var(--s)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: entra .35s ease-out both; }
+  .aviso b { color: var(--ov-accent); }
+  @keyframes letreiro { to { transform: translateX(-50%); } }
+  @keyframes entra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" id="card" hidden>
+    <div class="topo"><span class="av" id="av"></span><span class="txt"><span class="quem" id="quem"></span><span class="titulo" id="titulo"></span></span><span class="tempo" id="tempo"></span></div>
+    <div class="tela" id="tela"><div id="player"></div></div>
+    <div class="trilho"><i id="cheio"></i></div>
+    <div class="votos" id="votos" hidden></div>
+    <div class="som" id="som" hidden>🔇 Clique aqui pra ligar o som</div>
+  </div>
+  <div id="avisos"></div>
+  <div class="fila" id="fila"></div>
+  <div class="letreiro" id="letreiro" hidden><div></div></div>
+</div>
+<script type="module">
+  import { connectLive, escapeHtml, initials } from '/shared/live-client.js';
+
+  // Toca os vídeos do YouTube que o chat pediu e o dono aceitou na aba Vídeos.
+  // Opções: ?fila=3 (próximos; 0 esconde) · ?votos=0 · ?avisos=0 · ?comandos=0 · ?volume=60 · ?tamanho=120 (%) · ?tema=neon
+  const params = new URLSearchParams(location.search);
+  const PREVIA = params.get('previa') === '1'; // só a imagem: vídeo na prévia dobraria o som
+  const FILA = Math.min(20, Math.max(0, Number(params.get('fila') ?? 3) || 0));
+  const tam = Math.min(300, Math.max(60, Number(params.get('tamanho')) || 100));
+  document.body.style.setProperty('--s', tam / 100);
+  const $ = (id) => document.getElementById(id);
+  const fmt = (s) => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  const nome = (u) => u?.nickname || u?.username || 'Alguém';
+  const DEMO = {
+    now: { uid: 'demo', user: { nickname: 'Maria 🌸' }, video: { title: 'Nome do vídeo', image: '', start: 0 }, pos: 42, duration: 0, state: 'tocando' },
+    queue: [{ video: { title: 'Outro vídeo' }, user: { nickname: 'João Gamer' }, level: 1 }, { video: { title: 'Mais um vídeo' }, user: { nickname: 'Ana B.' }, level: 0 }],
+    votes: { count: 1, needed: 3, command: '!pular', open: true, demo: ['João Gamer'] },
+  };
+
+  let estado = null, votantes = [], tocandoUid = '', player = null, pronto = false, tentouMudo = false, desde = 0, letreiroAntes = '';
+  const volume = () => { const v = params.get('volume'); return Math.min(100, Math.max(0, v === null ? estado?.volume ?? 60 : Number(v) || 0)); };
+
+  // ---------- player oficial do YouTube ----------
+  function carregarPlayer() {
+    window.onYouTubeIframeAPIReady = () => {
+      player = new YT.Player('player', {
+        width: '100%', height: '100%',
+        playerVars: { autoplay: 1, controls: 0, rel: 0, playsinline: 1, disablekb: 1, fs: 0, iv_load_policy: 3, hl: 'pt-BR', cc_lang_pref: 'pt', origin: location.origin },
+        events: {
+          onReady: () => { pronto = true; tocar(); },
+          onStateChange: (e) => { if (e.data === YT.PlayerState.ENDED) avisar({ state: 'fim' }); else informar(); },
+          onError: (e) => avisar({ error: e.data }),
+        },
+      });
+    };
+    const s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    s.onerror = () => { s.remove(); setTimeout(carregarPlayer, 5000); };
+    document.head.append(s);
+  }
+  function avisar(dados) {
+    if (!tocandoUid) return;
+    fetch('/api/videos/player', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uid: tocandoUid, ...dados }) }).catch(() => {});
+  }
+  function informar() {
+    if (!pronto || !tocandoUid) return;
+    const st = player.getPlayerState();
+    if (st === YT.PlayerState.ENDED) return;
+    const andando = st === YT.PlayerState.PLAYING;
+    if (andando) { try { player.unloadModule('captions'); } catch { /* sem legenda */ } }
+    // O programa de live pode bloquear som automático: toca mudo em vez de não tocar.
+    if (!andando && st !== YT.PlayerState.BUFFERING && !estado?.now?.paused && !tentouMudo && Date.now() - desde > 6000) { tentouMudo = true; player.mute(); player.playVideo(); }
+    $('som').hidden = !player.isMuted();
+    avisar({ state: andando ? 'tocando' : 'esperando', pos: andando ? player.getCurrentTime() : undefined, duration: player.getDuration(), muted: player.isMuted() });
+  }
+  $('som').addEventListener('click', () => { player?.unMute(); player?.setVolume(volume()); player?.playVideo(); });
+
+  function tocar() {
+    if (!pronto) return;
+    const n = estado?.now;
+    if (!n) { if (tocandoUid) { tocandoUid = ''; player.stopVideo(); } return; }
+    if (n.uid !== tocandoUid) {
+      tocandoUid = n.uid; tentouMudo = false; desde = Date.now();
+      player.setVolume(volume());
+      player.loadVideoById({ videoId: n.video.id, startSeconds: Math.floor(n.pos || 0) });
+      if (n.paused) player.pauseVideo();
+      return;
+    }
+    player.setVolume(volume());
+    const st = player.getPlayerState();
+    if (n.paused && st !== YT.PlayerState.PAUSED) player.pauseVideo();
+    else if (!n.paused && st === YT.PlayerState.PAUSED) { desde = Date.now(); player.playVideo(); }
+  }
+
+  // ---------- em volta do vídeo ----------
+  function render(v) {
+    if (PREVIA && !v?.now) v = { ...v, ...DEMO };
+    if (v?.now?.uid !== estado?.now?.uid || !v?.votes?.count) votantes = v?.votes?.demo || [];
+    estado = v;
+    const n = v?.now;
+    $('card').hidden = !n;
+    if (n) {
+      $('card').classList.toggle('em-pe', !!n.video.vertical);
+      $('quem').textContent = n.user ? `🎬 pedido por ${nome(n.user)}` : '🎬 Vídeo';
+      $('titulo').textContent = n.video.title;
+      $('av').hidden = !n.user;
+      $('av').style.backgroundImage = n.user?.avatar ? `url("${n.user.avatar.replace(/["\\]/g, '')}")` : '';
+      $('av').textContent = n.user?.avatar ? '' : initials(nome(n.user));
+      if (PREVIA) $('tela').style.backgroundImage = n.video.image ? `url("${n.video.image}")` : 'linear-gradient(135deg,#40203a,#14323a)';
+    }
+    const t = v?.votes;
+    $('votos').hidden = !n || !t?.open || params.get('votos') === '0';
+    if (t) $('votos').innerHTML = `<b>⏭ ${escapeHtml(t.command)}</b><span>${t.count}/${t.needed}</span><span class="nomes">${votantes.map(escapeHtml).join(', ')}</span>`;
+    const q = v?.queue || [];
+    $('fila').innerHTML = q.slice(0, FILA).map((p, i) => `<div><span class="n">${i + 1}</span>${p.level ? '<span>⭐</span>' : ''}<span class="m">${escapeHtml(p.video.title)}</span>${p.user ? `<span class="q">${escapeHtml(nome(p.user))}</span>` : ''}</div>`).join('');
+    renderComandos(v);
+    relogio();
+    if (!PREVIA) tocar();
+  }
+
+  function renderComandos(v) {
+    const o = v?.offer, itens = [];
+    if (o?.command) itens.push(`🎬 <b>${escapeHtml(o.command)}</b> nome ou link do YouTube: pede um vídeo${o.who ? ` (só ${escapeHtml(o.who)})` : ''}`);
+    if (v?.now && v.votes?.open) itens.push(`⏭ <b>${escapeHtml(v.votes.command)}</b>: vota pra tirar`);
+    if (o?.gift) itens.push(`⭐ <b>${escapeHtml(o.gift.giftName)}</b>: fura a fila`);
+    $('letreiro').hidden = params.get('comandos') === '0' || !itens.length;
+    const uma = itens.map((t) => `<span>${t}</span>`).join('');
+    if ($('letreiro').hidden || uma === letreiroAntes) return;
+    letreiroAntes = uma;
+    const faixa = $('letreiro').firstElementChild;
+    faixa.innerHTML = uma;
+    const vezes = Math.max(1, Math.ceil($('letreiro').clientWidth / faixa.scrollWidth));
+    const largura = faixa.scrollWidth * vezes;
+    faixa.innerHTML = uma.repeat(vezes * 2);
+    faixa.style.setProperty('--tempo', `${Math.max(8, largura / (55 * tam / 100))}s`);
+  }
+
+  // Tempo que falta: o fim do vídeo ou o limite do painel, o que vier antes.
+  function relogio() {
+    const n = estado?.now;
+    if (!n) return;
+    const pos = pronto && n.uid === tocandoUid ? Math.max(n.pos, player.getCurrentTime() || 0) : n.pos;
+    const ini = n.video.start || 0;
+    const limite = estado.maxSeconds || 120;
+    const total = Math.min(limite, n.duration ? Math.max(1, n.duration - ini) : limite);
+    $('tempo').textContent = n.paused ? '⏸' : fmt(total - (pos - ini));
+    $('cheio').style.width = `${Math.min(100, ((pos - ini) / total) * 100)}%`;
+  }
+
+  function aviso(html) {
+    if (params.get('avisos') === '0') return;
+    const el = document.createElement('div');
+    el.className = 'aviso';
+    el.innerHTML = html;
+    $('avisos').append(el);
+    while ($('avisos').children.length > 2) $('avisos').firstChild.remove();
+    setTimeout(() => el.remove(), 5000);
+  }
+  const b = (u) => `<b>${escapeHtml(nome(u))}</b>`;
+
+  setInterval(() => { relogio(); if (!PREVIA) informar(); }, 1000);
+  if (!PREVIA) carregarPlayer();
+  render(null);
+  connectLive({
+    papel: PREVIA ? '' : 'video',
+    onHello: ({ videos }) => render(videos),
+    onVideos: render,
+    onVideo(tipo, d) {
+      // O nome do vídeo só aparece depois de aceito.
+      if (tipo === 'request') aviso(`🎬 ${b(d.user)} pediu um vídeo, esperando aprovação`);
+      if (tipo === 'approved' && d.user) aviso(`✅ Vídeo de ${b(d.user)} aceito`);
+      if (tipo === 'boost') aviso(d.saved ? `⭐ ${b(d.user)} ganhou um fura-fila! Peça com ${escapeHtml(estado?.offer?.command || '!video')}` : `⭐ ${b(d.user)} furou a fila`);
+      if (tipo === 'vote') votantes.push(nome(d.user));
+    },
+  });
+</script>
+</body>
+</html>

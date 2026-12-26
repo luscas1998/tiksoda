@@ -1,17 +1,18 @@
 // Cliente usado pelo painel e pelos overlays para receber eventos ao vivo.
 // Reconecta sozinho se o app for fechado e aberto de novo.
-export function connectLive({ onHello, onEvent, onStatus, onRankings, onMonthly, onGoals, onGoalComplete, onPlay, onTts, onTtsControl, onTtsLog, onWheels, onWheelSpin, onMusic, onMusicRequest, onMusicVote, onMusicBoost, onMusicLog, onAuction, onAuctionBid, onMember, onChatTest, onGames, onGameDone, onGameLists, onSocket } = {}) {
+export function connectLive({ onHello, onEvent, onStatus, onRankings, onMonthly, onGoals, onGoalComplete, onPlay, onTts, onTtsControl, onTtsLog, onWheels, onWheelSpin, onMusic, onMusicRequest, onMusicVote, onMusicBoost, onMusicLog, onVideos, onVideo, papel, onAuction, onAuctionBid, onMember, onChatTest, onGames, onGameDone, onGameLists, onSocket } = {}) {
   let retry = 500;
   // O painel (shell.js) escuta estes eventos pra mostrar o status no topo.
   const emit = (name, detail) => { try { window.dispatchEvent(new CustomEvent(name, { detail })); } catch { /* overlay */ } };
   function open() {
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    const ws = new WebSocket(`${proto}://${location.host}/ws`);
+    const ws = new WebSocket(`${proto}://${location.host}/ws${papel ? `?papel=${papel}` : ''}`);
     ws.onopen = () => { retry = 500; onSocket?.(true); emit('tiksoda:socket', true); };
     ws.onmessage = (msg) => {
       let data;
       try { data = JSON.parse(msg.data); } catch { return; }
       if (data.kind === 'hello' || data.kind === 'status') emit('tiksoda:status', data.status);
+      if (data.videos) emit('tiksoda:videos', data.videos);
       if (data.kind === 'hello') emit('tiksoda:chat-falso', !!data.chatTest);
       if (data.kind === 'chat-test') emit('tiksoda:chat-falso', data.on);
       if (data.kind === 'hello') { onHello?.(data); onChatTest?.({ on: !!data.chatTest }); }
@@ -31,6 +32,8 @@ export function connectLive({ onHello, onEvent, onStatus, onRankings, onMonthly,
       else if (data.kind === 'music-request') onMusicRequest?.(data.request);
       else if (data.kind === 'music-vote') onMusicVote?.(data.vote);
       else if (data.kind === 'music-boost') onMusicBoost?.(data.boost);
+      else if (data.kind === 'videos') onVideos?.(data.videos);
+      else if (data.kind.startsWith('video-')) onVideo?.(data.kind.slice(6), data.data);
       else if (data.kind === 'auction') onAuction?.(data.auction);
       else if (data.kind === 'auction-bid') onAuctionBid?.(data.bid);
       else if (data.kind === 'member') onMember?.(data.play);

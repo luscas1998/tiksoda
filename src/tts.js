@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, statSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { JsonStore } from './store.js';
+import { cleanCommands, matchCommand } from './commands.js';
 
 // TTS: lê comentários do chat em voz alta no overlay /overlay/tts.
 //
@@ -67,7 +68,7 @@ export class TextToSpeech extends EventEmitter {
     this.store.data = {
       enabled: c.enabled !== false,
       mode: c.mode === 'todos' ? 'todos' : 'comando',
-      command: String(c.command || '').trim().split(/\s+/)[0].slice(0, 30).toLowerCase() || '!falar',
+      command: cleanCommands(c.command, '!falar'),
       who: c.who === 'presente' ? 'presente' : 'todos',
       minCoins: clamp(c.minCoins, 1, 1_000_000, 1),
       template: String(c.template ?? DEFAULTS.template).slice(0, 120) || '{mensagem}',
@@ -93,9 +94,7 @@ export class TextToSpeech extends EventEmitter {
     if (ev.type !== 'chat' || !c.enabled) return null;
     let text = String(ev.comment || '').trim();
     if (c.mode === 'comando') {
-      const [first] = text.split(/\s+/);
-      if (first.toLowerCase() !== c.command) return null;
-      text = text.slice(first.length).trim();
+      text = matchCommand(text, c.command);
       if (!text) return null;
     }
     const skip = (reason) => {

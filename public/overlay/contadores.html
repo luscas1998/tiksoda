@@ -58,7 +58,7 @@
     el.querySelector('.num').textContent = formatNumber(v);
     if (up) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
   }
-  const fromRankings = (r) => { const t = r?.totals || {}; for (const k of ['likes', 'follows', 'shares', 'coins', 'gifts']) set(k, t[k]); };
+  const fromRankings = (r) => { const t = r?.totals || {}; for (const k of ['follows', 'shares', 'coins', 'gifts']) set(k, t[k]); set('likes', Math.max(t.likes || 0, t.roomLikes || 0)); };
   const fromStatus = (s) => set('viewers', s?.state === 'conectado' ? s.viewers : 0);
   function ultimo(ev) {
     if (!ULTIMO || ev.streaking) return;

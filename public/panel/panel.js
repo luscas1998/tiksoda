@@ -93,7 +93,7 @@ function renderStatus(s) {
 }
 
 // ---------- feed ----------
-const filters = new Set(['chat', 'gift', 'follow', 'share']);
+const filters = new Set(['chat', 'gift', 'follow', 'share', 'sub']);
 const recentEvents = [];
 function addToFeed(ev, store = true) {
   if (ev.streaking) return;

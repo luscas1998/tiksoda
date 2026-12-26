@@ -64,10 +64,10 @@ $('sounds').addEventListener('click', (e) => {
 for (const id of ['gift-search', 'prio-search']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
 
 function sync() {
-  const cmd = $('command').value.trim() || '!musica';
+  const cmd = $('command').value.split(',')[0].trim() || '!musica';
   $('command-hint').innerHTML = `No chat: <code>${escapeHtml(cmd)} nome da música</code> ou <code>${escapeHtml(cmd)} artista - música</code>. Link do Spotify também funciona. Entra na fila, sem cortar outro pedido.`;
   $('sound-val').textContent = `${$('sound-volume').value}%`;
-  const skip = $('skip-command').value.trim() || '!pular';
+  const skip = $('skip-command').value.split(',')[0].trim() || '!pular';
   const votes = Number($('skip-votes').value) || 1;
   $('skip-hint').innerHTML = votes <= 1
     ? `<code>${escapeHtml(skip)}</code> pula na hora.`
@@ -99,7 +99,8 @@ function fill(c) {
   $('only-requested').checked = c.onlyRequestedSkip;
   $('prio-enabled').checked = c.prioEnabled;
   prioPicker.value = c.prioGift;
-  $('prio-double').checked = c.prioDoubleVotes;
+  $('prio-votes').value = c.prioVotes;
+  $('super-votes').value = c.superVotes;
   $('super-enabled').checked = c.superEnabled;
   $('super-seconds').value = c.superSeconds;
   picker.value = c.superGift;
@@ -131,7 +132,8 @@ function collect() {
     onlyRequestedSkip: $('only-requested').checked,
     prioEnabled: $('prio-enabled').checked,
     prioGift: prioPicker.value,
-    prioDoubleVotes: $('prio-double').checked,
+    prioVotes: Number($('prio-votes').value),
+    superVotes: Number($('super-votes').value),
     superEnabled: $('super-enabled').checked,
     superSeconds: Number($('super-seconds').value),
     superGift: picker.value,

@@ -48,7 +48,7 @@ if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { if (r
 function sync() {
   const comando = radio('mode') === 'comando';
   $('command-field').hidden = !comando;
-  const cmd = $('command').value.trim() || '!falar';
+  const cmd = $('command').value.split(',')[0].trim() || '!falar';
   $('command-hint').innerHTML = comando
     ? `No chat: <code>${escapeHtml(cmd)} boa noite pessoal</code> → lê "boa noite pessoal".`
     : 'Todo comentário vai ser lido (respeitando os filtros e a espera por pessoa).';

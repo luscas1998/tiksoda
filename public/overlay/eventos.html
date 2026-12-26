@@ -27,6 +27,7 @@
   .item.gift { --c: #ffc93c; }
   .item.follow { --c: #ff4f8b; }
   .item.share { --c: #3ccfff; }
+  .item.sub { --c: #3ddc84; }
   .item.chat { --c: #9a8cff; }
   .avatar {
     width: 36px; height: 36px; border-radius: 50%; flex: none;
@@ -43,11 +44,11 @@
 <script type="module">
   import { connectLive, escapeHtml, initials, describe } from '/shared/live-client.js';
 
-  // Ajustes pela URL, ex.: /overlay/eventos?max=6&tempo=20&tipos=chat,gift
+  // Ajustes pela URL, ex.: /overlay/eventos?max=6&tempo=20&tipos=gift,follow,share,sub,chat
   const params = new URLSearchParams(location.search);
   const MAX = Number(params.get('max')) || 8;
   const TEMPO = (Number(params.get('tempo')) || 0) * 1000; // 0 = não some
-  const TIPOS = new Set((params.get('tipos') || 'chat,gift,follow,share').split(','));
+  const TIPOS = new Set((params.get('tipos') || 'gift,follow,share,sub').split(','));
 
   function add(ev) {
     if (!TIPOS.has(ev.type) || ev.streaking) return;
@@ -64,7 +65,7 @@
   }
 
   connectLive({
-    onHello: ({ recent }) => { if (!TEMPO) recent.slice(-MAX).forEach(add); },
+    onHello: ({ recent }) => { if (!TEMPO) recent.filter((ev) => TIPOS.has(ev.type)).slice(-MAX).forEach(add); },
     onEvent: add,
   });
 </script>

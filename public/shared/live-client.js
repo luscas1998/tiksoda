@@ -66,6 +66,7 @@ export function describe(ev) {
     case 'like': return `curtiu ${ev.likeCount}x`;
     case 'follow': return 'começou a seguir';
     case 'share': return 'compartilhou a live';
+    case 'sub': return ev.months > 1 ? `renovou a inscrição (${ev.months} meses)` : 'fez a inscrição';
     case 'member': return 'entrou na live';
     default: return ev.type;
   }

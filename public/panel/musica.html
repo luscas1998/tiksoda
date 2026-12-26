@@ -48,7 +48,7 @@
       <label class="check big"><span class="switch"><input type="checkbox" id="enabled"><span></span></span> Ligado</label>
     </div>
     <form id="form" class="form">
-      <label>Comando pra pedir<input id="command" placeholder="!musica" maxlength="30"></label>
+      <label data-dica="Pra aceitar mais de um, separe por vírgula. O primeiro é o que aparece no overlay. Maiúscula e acento não fazem diferença.">Comandos pra pedir<input id="command" placeholder="!musica, !pedir" maxlength="200"></label>
       <p class="dica" id="command-hint"></p>
 
       <div class="field">
@@ -92,7 +92,7 @@
           <div id="prio-grid" class="gift-grid"></div>
           <p class="hint" id="prio-empty"></p>
         </details>
-        <label class="check"><input type="checkbox" id="prio-double"> Precisa do dobro de votos pra pular</label>
+        <label>Votos pra pular<input id="prio-votes" type="number" min="1" max="100"></label>
       </div>
 
       <div class="field gift-box">
@@ -107,8 +107,9 @@
           <p class="hint" id="gift-empty"></p>
         </details>
         <label>Segundos sem pular<input id="super-seconds" type="number" min="10" max="600"></label>
+        <label data-dica="Contam depois que os segundos sem pular acabam.">Votos pra pular<input id="super-votes" type="number" min="1" max="100"></label>
         <div class="row wrap"><input id="especial-link" readonly><button type="button" class="secondary small" data-copy>Copiar</button></div>
-        <p class="dica">O link embaixo é o overlay separado, com o presente pulsando e o texto "Especial". Tamanho: 320 x 320. Pra trocar o texto: <code>?texto=Especial</code>.</p>
+        <p class="dica">O link embaixo é o overlay separado, com o presente pulsando e o texto "Especial". Tamanho: 320 x 320. Pra trocar o texto: <code>?texto=Especial</code>. A frase de cima: <code>?frase=…</code> (0 tira).</p>
         <div class="preview es-preview"><iframe id="especial-preview" src="/overlay/especial?previa=1" tabindex="-1" title="Exemplo do presente especial"></iframe></div>
       </div>
 
@@ -125,7 +126,7 @@
           <label class="check"><span class="switch"><input type="checkbox" id="skip-enabled"><span></span></span></label>
         </div>
         <div class="grid3">
-          <label>Comando<input id="skip-command" placeholder="!pular" maxlength="30"></label>
+          <label data-dica="Pra aceitar mais de um, separe por vírgula. O primeiro é o que aparece no overlay. Maiúscula e acento não fazem diferença.">Comandos<input id="skip-command" placeholder="!pular, !proxima" maxlength="200"></label>
           <label>Votos pra pular<input id="skip-votes" type="number" min="1" max="50"></label>
         </div>
         <p class="dica" id="skip-hint"></p>

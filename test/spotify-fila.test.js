@@ -172,3 +172,33 @@ test('Spotify que não informa o plano não bloqueia pedidos; conta grátis info
     assert.equal(fila().length, entrou);
   }
 });
+
+test('votos próprios do fura-fila e do especial; quem atualiza mantém o número que tinha', () => {
+  const votos = (cfg) => { const { s } = montar(cfg); return [0, 1, 2].map((level) => { s.now = { level }; return s.votesNeeded(); }); };
+  assert.deepEqual(votos({ skipVotes: 4, prioVotes: 6, superVotes: 10 }), [4, 6, 10]);
+  assert.deepEqual(votos({ skipVotes: 4, prioDoubleVotes: true }), [4, 8, 8]);
+  assert.deepEqual(votos({ skipVotes: 4, prioDoubleVotes: false }), [4, 4, 4]);
+  const { s } = montar({ skipVotes: 4 });
+  s.update({ prioVotes: 5 }); s.update({ skipVotes: 2 });
+  assert.deepEqual([s.config.skipVotes, s.config.prioVotes, s.config.superVotes], [2, 5, 8]);
+});
+
+test('quem votou fica na lista até a música trocar; comandos com variações', async () => {
+  const { s, sp, say, fila } = montar({ skipVotes: 3, command: '!musica, !pedir', skipCommand: '!pular, !proxima' });
+  await s.poll();
+  await say('ana', '!MÚSICA A'); await say('leo', '!Pedir B'); assert.deepEqual(fila(), ['A', 'B']);
+  await say('ana', '!PULAR'); await say('ana', '!pular'); await say('leo', '!Próxima');
+  let v = s.publicState().votes;
+  assert.equal(v.count, 2); assert.equal(v.command, '!pular'); assert.deepEqual(v.users.map((u) => u.nickname), ['ana', 'leo']);
+  await s.poll(); assert.equal(s.publicState().votes.users.length, 2);
+  sp.now = track('outra'); await s.poll();
+  v = s.publicState().votes; assert.equal(v.count, 0); assert.deepEqual(v.users, []);
+});
+
+test('overlay recebe os comandos e quem pode pedir e pular', () => {
+  const { s } = montar({ who: ['seguidor'], skipWho: ['todos'], skipCommand: '!pular, !next' });
+  let o = s.publicState().offer;
+  assert.deepEqual([o.command, o.skipCommand, o.who, o.skipWho], ['!musica', '!pular', 'seguidores', '']);
+  s.update({ enabled: false, skipEnabled: false }); o = s.publicState().offer;
+  assert.deepEqual([o.command, o.skipCommand], ['', '']);
+});

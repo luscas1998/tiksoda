@@ -91,6 +91,11 @@ export function normalizeShare(raw) {
   return base('share', raw);
 }
 
+// Inscrição paga (assinatura) na live.
+export function normalizeSub(raw) {
+  return { ...base('sub', raw), months: toNumber(raw.subMonth) };
+}
+
 export function normalizeMember(raw) {
   return base('member', raw);
 }

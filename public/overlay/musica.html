@@ -43,6 +43,17 @@
   .barra .trilho { flex: 1; height: calc(5px * var(--s)); border-radius: 99px; background: var(--ov-track); overflow: hidden; }
   .barra .cheio { height: 100%; width: 0; background: linear-gradient(90deg, var(--ov-accent), var(--ov-accent-2)); border-radius: 99px; }
   .sem-barra .barra { display: none; }
+  /* Pausar e pular (funcionam onde o overlay aceita clique) */
+  .botoes { margin-left: auto; display: flex; gap: calc(6px * var(--s)); }
+  .botoes button {
+    width: calc(30px * var(--s)); height: calc(26px * var(--s)); padding: 0; border: 0; border-radius: calc(7px * var(--s)); cursor: pointer;
+    background: var(--ov-track); color: var(--ov-text); display: grid; place-items: center;
+  }
+  .botoes button:hover { background: var(--ov-accent); }
+  .botoes button:active { transform: scale(.92); }
+  .botoes button:disabled { opacity: .5; }
+  .botoes svg { width: calc(15px * var(--s)); height: calc(15px * var(--s)); fill: currentColor; }
+  .sem-botoes .botoes { display: none; }
   /* Votação do !pular */
   .votos, .escudo, .oferta { width: calc(520px * var(--s)); max-width: 100%; box-sizing: border-box; text-shadow: var(--ov-text-shadow); }
   .votos, .escudo {
@@ -51,6 +62,13 @@
   }
   .votos[hidden], .escudo[hidden], .oferta[hidden] { display: none; }
   .votos.pulsa { animation: pulsa .5s ease-out; }
+  .votos { flex-wrap: wrap; }
+  .votos .quem { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: calc(5px * var(--s)); }
+  .votos .quem:empty { display: none; }
+  .votos .quem span { display: inline-flex; align-items: center; gap: calc(5px * var(--s)); max-width: calc(150px * var(--s)); padding: calc(2px * var(--s)) calc(8px * var(--s)) calc(2px * var(--s)) calc(3px * var(--s)); border-radius: 99px; background: var(--ov-track); font-size: calc(13px * var(--s)); }
+  .votos .quem span > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+  .votos .quem i { width: calc(20px * var(--s)); height: calc(20px * var(--s)); border-radius: 50%; background: var(--ov-accent) center/cover; flex: none; display: grid; place-items: center; font-style: normal; font-size: calc(11px * var(--s)); color: #fff; }
+  .votos .quem .resto { padding-inline: calc(8px * var(--s)); }
   .votos .cmd { color: var(--ov-accent); white-space: nowrap; }
   .votos .bolas { display: flex; gap: calc(5px * var(--s)); flex: 1; }
   .votos .bolas i { width: calc(13px * var(--s)); height: calc(13px * var(--s)); border-radius: 50%; background: var(--ov-track); flex: none; }
@@ -90,6 +108,16 @@
   .oferta { display: grid; gap: calc(3px * var(--s)); background: var(--ov-bg); border-radius: calc(var(--ov-radius) * .6); padding: calc(6px * var(--s)) calc(12px * var(--s)); font-size: calc(15px * var(--s)); font-weight: 700; }
   .oferta img { height: calc(28px * var(--s)); vertical-align: middle; }
   .oferta b { color: var(--ov-gold); }
+  /* Quem pode pedir, e os comandos passando */
+  .so, .letreiro { width: calc(520px * var(--s)); max-width: 100%; box-sizing: border-box; border-radius: calc(var(--ov-radius) * .6); font-weight: 700; text-shadow: var(--ov-text-shadow); }
+  .so { padding: calc(6px * var(--s)) calc(12px * var(--s)); background: var(--ov-bg-strong); border-left: calc(4px * var(--s)) solid var(--ov-accent); font-size: calc(16px * var(--s)); box-sizing: border-box; }
+  .so b { color: var(--ov-accent); }
+  .letreiro { overflow: hidden; white-space: nowrap; background: var(--ov-bg); padding: calc(6px * var(--s)) 0; font-size: calc(16px * var(--s)); }
+  .letreiro > div { display: inline-flex; animation: letreiro var(--tempo, 20s) linear infinite; }
+  .letreiro span { flex: none; padding-right: calc(34px * var(--s)); }
+  .letreiro b { color: var(--ov-accent-2); }
+  .so[hidden], .letreiro[hidden] { display: none; }
+  @keyframes letreiro { to { transform: translateX(-50%); } }
   #avisos { display: grid; gap: calc(6px * var(--s)); }
   @keyframes eq { from { height: 25%; } to { height: 100%; } }
   @keyframes rola { from { transform: translateX(0); } to { transform: translateX(-100%); } }
@@ -104,7 +132,7 @@
   <div class="card off" id="card">
     <div class="capa" id="capa"><span class="pausa">⏸</span></div>
     <div class="info" id="info">
-      <div class="topo"><span class="eq"><i></i><i></i><i></i></span><span id="estado">Tocando agora</span></div>
+      <div class="topo"><span class="eq"><i></i><i></i><i></i></span><span id="estado">Tocando agora</span><span class="botoes"><button type="button" id="b-pausa" aria-label="Pausar"></button><button type="button" id="b-pular" aria-label="Pular"><svg viewBox="0 0 24 24"><path d="M5 5v14l10-7zM16 5h3v14h-3z"/></svg></button></span></div>
       <div class="nome" id="nome"></div>
       <div class="artista" id="artista"></div>
       <div class="pedido" id="pedido"></div>
@@ -112,22 +140,24 @@
     </div>
   </div>
   <div class="escudo" id="escudo" hidden><span class="ic">🛡️</span><span class="t"><b>Música protegida</b><span id="escudo-txt"></span></span><span class="conta" id="escudo-conta"></span></div>
-  <div class="votos" id="votos" hidden><span class="cmd" id="v-cmd"></span><span class="bolas" id="v-bolas"></span><span class="faltam" id="v-faltam"></span></div>
+  <div class="votos" id="votos" hidden><span class="cmd" id="v-cmd"></span><span class="bolas" id="v-bolas"></span><span class="faltam" id="v-faltam"></span><span class="quem" id="v-quem"></span></div>
+  <div class="so" id="so" hidden></div>
+  <div class="letreiro" id="letreiro" hidden><div></div></div>
+  <div class="oferta" id="oferta" hidden></div>
   <div id="avisos"></div>
   <div class="fila" id="fila"></div>
-  <div class="oferta" id="oferta" hidden></div>
 </div>
 <script type="module">
-  import { connectLive, escapeHtml } from '/shared/live-client.js';
+  import { connectLive, escapeHtml, initials } from '/shared/live-client.js';
   import { tocarSom, configurarSons, sonsDoLink } from '/shared/sons.js';
 
   // Mostra a música do Spotify. Conecte o Spotify na aba Música do painel.
   // Opções: ?capa=0 · ?pedido=0 (sem "pedido por") · ?barra=0 · ?avisos=0 (sem aviso de pedido novo)
-  //         ?votos=0 (sem a votação) · ?oferta=0 (sem a linha do presente) · ?sons=0 · ?volume=70 · ?fila=3 (próximos pedidos; 0 esconde) · ?pausada=0 (some quando pausa) · ?tamanho=120 (%) · ?tema=neon
+  //         ?botoes=0 (sem pausar e pular) · ?votos=0 (sem a votação) · ?oferta=0 (sem a linha do presente) · ?sons=0 · ?volume=70 · ?quem=0 (sem o aviso de quem pode pedir) · ?comandos=0 (sem os comandos passando) · ?fila=10 (próximos pedidos; 0 esconde) · ?pausada=0 (some quando pausa) · ?tamanho=120 (%) · ?tema=neon
   const params = new URLSearchParams(location.search);
   const PREVIA = params.get('previa') === '1';
   const AVISOS = params.get('avisos') !== '0';
-  const FILA = Math.min(10, Math.max(0, Number(params.get('fila') ?? 3) || 0));
+  const FILA = Math.min(30, Math.max(0, Number(params.get('fila') ?? 10) || 0));
   const VOTOS = params.get('votos') !== '0';
   const volumeNoLink = sonsDoLink(params);
   const som = (nome) => { if (estado?.sounds?.[nome] !== false) tocarSom(nome); };
@@ -138,6 +168,7 @@
   if (params.get('capa') === '0') document.body.classList.add('sem-capa');
   if (params.get('pedido') === '0') document.body.classList.add('sem-pedido');
   if (params.get('barra') === '0') document.body.classList.add('sem-barra');
+  if (params.get('botoes') === '0') document.body.classList.add('sem-botoes');
 
   const $ = (id) => document.getElementById(id);
   const fmt = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -146,19 +177,26 @@
     requestedBy: { nickname: 'Maria 🌸', avatar: '' },
   };
 
+  const VOTOS_DEMO = { command: '!pular', open: true, count: 2, needed: 4, users: [{ nickname: 'Maria 🌸' }, { nickname: 'João Gamer' }] };
+  const FILA_DEMO = Array.from({ length: 10 }, (_, i) => ({ name: `Música ${i + 1}`, artists: 'Artista', level: i === 0 ? 1 : 0, user: { nickname: ['Maria 🌸', 'João Gamer', 'Ana B.'][i % 3] } }));
+  const PAUSE = '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>', PLAY = '<svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg>';
+
   let now = null;
 
   function render(music) {
     let n = music?.now || null;
-    if (!n && PREVIA) n = { ...DEMO, at: Date.now() };
+    if (!n && PREVIA) { n = { ...DEMO, at: Date.now() }; music = { ...music, votes: VOTOS_DEMO, pending: music?.pending?.length ? music.pending : FILA_DEMO }; }
     const card = $('card');
     const trocou = n && now?.id !== n.id;
     now = n;
     const show = n && (n.isPlaying || PAUSADA);
     card.classList.toggle('off', !show);
     estado = music;
+    renderRegras(music?.offer);
     if (!n) { renderVotos(); return; }
     card.classList.toggle('paused', !n.isPlaying);
+    $('b-pausa').innerHTML = n.isPlaying ? PAUSE : PLAY;
+    $('b-pausa').setAttribute('aria-label', n.isPlaying ? 'Pausar' : 'Tocar');
     $('estado').textContent = n.isPlaying ? 'Tocando agora' : 'Pausado';
     if (trocou) {
       $('capa').style.backgroundImage = n.image ? `url("${n.image.replace(/"/g, '')}")` : '';
@@ -189,7 +227,35 @@
     if (g) $('oferta').innerHTML = `<span>${g.image ? `<img src="${escapeHtml(g.image)}" alt="">` : '🎁'} <b>${escapeHtml(g.giftName)}</b> = sua música fura a fila ⭐</span>`;
   }
 
-  let estado = null;
+  const QUEM = params.get('quem') !== '0';
+  const COMANDOS = params.get('comandos') !== '0';
+  let letreiroAntes = '';
+  // Quem pode pedir e pular, e os comandos passando. Sai tudo da aba Música.
+  function renderRegras(o) {
+    const pode = [];
+    if (o?.command && o.who) pode.push(['pedir', o.who]);
+    if (o?.skipCommand && o.skipWho) pode.push(['pular', o.skipWho]);
+    const frases = pode.length === 2 && pode[0][1] === pode[1][1] ? [['pedir e pular', pode[0][1]]] : pode;
+    $('so').hidden = !QUEM || !frases.length;
+    $('so').innerHTML = frases.map(([verbo, quem]) => `<div>🔒 Só <b>${escapeHtml(quem)}</b> ${/^quem/.test(quem) ? 'pode' : 'podem'} ${verbo} música</div>`).join('');
+    const itens = [];
+    if (o?.command) itens.push(`🎵 <b>${escapeHtml(o.command)}</b> nome da música: pede uma música`);
+    if (o?.skipCommand) itens.push(`⏭ <b>${escapeHtml(o.skipCommand)}</b>: vota pra pular`);
+    if (o?.prioGift) itens.push(`⭐ <b>${escapeHtml(o.prioGift.giftName)}</b>: fura a fila`);
+    if (o?.gift) itens.push(`🛡️ <b>${escapeHtml(o.gift.giftName)}</b>: toca ${fmt(o.seconds * 1000)} sem pular`);
+    $('letreiro').hidden = !COMANDOS || !itens.length;
+    const uma = itens.map((t) => `<span>${t}</span>`).join('');
+    if ($('letreiro').hidden || uma === letreiroAntes) return;
+    letreiroAntes = uma;
+    const faixa = $('letreiro').firstElementChild;
+    faixa.innerHTML = uma; // mede uma vez e repete até a metade cobrir a largura toda, pra emendar sem buraco
+    const vezes = Math.max(1, Math.ceil($('letreiro').clientWidth / faixa.scrollWidth));
+    const largura = faixa.scrollWidth * vezes;
+    faixa.innerHTML = uma.repeat(vezes * 2);
+    faixa.style.setProperty('--tempo', `${Math.max(8, largura / (55 * tam / 100))}s`);
+  }
+
+  let estado = null, chipsAntes = '';
   const nome = (u) => u?.nickname || u?.username || 'Alguém';
   const selo = (nv) => (nv === 2 ? '<span>🛡️</span>' : nv === 1 ? '<span>⭐</span>' : '');
   const posicao = () => (now ? now.progressMs + (now.isPlaying ? Date.now() - now.at : 0) : 0);
@@ -215,6 +281,11 @@
       ? Array.from({ length: v.needed }, (_, i) => `<i class="${i < v.count ? 'on' : ''}"></i>`).join('')
       : `<span class="trilho"><b style="width:${(v.count / v.needed) * 100}%"></b></span>`;
     if ($('v-bolas').innerHTML !== html) $('v-bolas').innerHTML = html;
+    // Quem votou fica na tela até a votação zerar.
+    const users = v.users || [];
+    const chips = users.slice(-6).map((u) => `<span>${u.avatar ? `<i style="background-image:url('${escapeHtml(u.avatar)}')"></i>` : `<i>${escapeHtml(initials(nome(u)))}</i>`}<b>${escapeHtml(nome(u))}</b></span>`).join('')
+      + (users.length > 6 ? `<span class="resto">+${users.length - 6}</span>` : '');
+    if (chips !== chipsAntes) { chipsAntes = chips; $('v-quem').innerHTML = chips; }
     $('v-faltam').textContent = faltam ? `${faltam === 1 ? 'falta 1 voto' : `faltam ${faltam} votos`}` : 'pulando…';
   }
 
@@ -266,6 +337,20 @@
       'guardou-protegida': `🛡️ ${quem(b.user)} ganhou proteção! Peça com ${cmd}`,
     }[b.kind] || '');
   }
+
+  // Pausar e pular: os mesmos botões do painel.
+  async function controle(acao) {
+    if (PREVIA) return;
+    const botoes = document.querySelectorAll('.botoes button');
+    botoes.forEach((b) => { b.disabled = true; });
+    try {
+      const res = await fetch(`/api/spotify/${acao}`, { method: 'POST' });
+      if (!res.ok) mostrar(`⚠️ ${escapeHtml((await res.json()).error || 'Não deu certo.')}`);
+    } catch { mostrar('⚠️ O TikSoda não respondeu.'); }
+    setTimeout(() => botoes.forEach((b) => { b.disabled = false; }), 900);
+  }
+  $('b-pausa').addEventListener('click', () => controle(now?.isPlaying ? 'pausar' : 'tocar'));
+  $('b-pular').addEventListener('click', () => controle('proxima'));
 
   tick();
   render(null);

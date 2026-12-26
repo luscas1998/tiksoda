@@ -35,12 +35,13 @@
       <div class="field">
         <span class="label">Girar por comando no chat</span>
         <div class="row">
-          <input id="command" placeholder="!roleta (deixe vazio pra desligar)" maxlength="30">
+          <input id="command" placeholder="!roleta, !girar (vazio desliga)" maxlength="200">
           <select id="command-who">
             <option value="todos">Qualquer pessoa</option>
             <option value="presente">Só quem já mandou presente na live</option>
           </select>
         </div>
+        <p class="dica">Pra aceitar mais de um comando, separe por vírgula. Maiúscula e acento não fazem diferença.</p>
         <label>Espera entre giros por comando (segundos)<input id="cooldown" type="number" min="0" max="3600" value="30"></label>
       </div>
 

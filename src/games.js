@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { JsonStore } from './store.js';
+import { plain } from './commands.js';
 
 // Aba Jogos: "quando acontecer X na live, fazer Y no Minecraft".
 // O mod do TikSoda se conecta aqui (ws /jogo) e recebe uma ação de cada vez.
@@ -188,8 +189,9 @@ export class Games extends EventEmitter {
     } else if (ev.type === 'follow' || ev.type === 'share') {
       for (const r of on) if (r.trigger.type === ev.type) this.push(r, ev.user, ev.type === 'follow' ? 'seguiu' : 'compartilhou');
     } else if (ev.type === 'chat') {
-      const said = String(ev.comment || '').trim().toLowerCase();
-      const hits = on.filter((r) => r.trigger.type === 'chat' && (said === r.trigger.word || said.startsWith(`${r.trigger.word} `)));
+      const said = plain(ev.comment).trim();
+      const word = (r) => plain(r.trigger.word);
+      const hits = on.filter((r) => r.trigger.type === 'chat' && (said === word(r) || said.startsWith(`${word(r)} `)));
       if (!hits.length) return;
       const who = ev.user?.id || ev.user?.username;
       if (Date.now() - (this.chatAt.get(who) || 0) < USER_WAIT) return;

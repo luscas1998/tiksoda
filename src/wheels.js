@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { JsonStore } from './store.js';
+import { cleanCommands, mainCommand, matchCommand } from './commands.js';
 
 // Roletas. Cada uma tem seu link (/overlay/roleta/<id>) e gira:
 //   - pelo botão "Girar" do painel;
@@ -53,7 +54,7 @@ export class Wheels extends EventEmitter {
       .filter((o) => o.label);
     if (options.length < 2) throw new Error('A roleta precisa de pelo menos 2 opções.');
     if (options.length > 24) throw new Error('No máximo 24 opções.');
-    const command = String(m.command || '').trim().split(/\s+/)[0].toLowerCase().slice(0, 30);
+    const command = cleanCommands(m.command);
     return {
       name: String(m.name || '').trim().slice(0, 60),
       title: String(m.title ?? '').slice(0, 80),
@@ -139,13 +140,12 @@ export class Wheels extends EventEmitter {
     for (const w of this.list()) {
       if (!w.enabled) continue;
       if (ev.type === 'chat' && w.command) {
-        const first = String(ev.comment || '').trim().split(/\s+/)[0].toLowerCase();
-        if (first !== w.command) continue;
+        if (matchCommand(ev.comment, w.command) === null) continue;
         if (w.commandWho === 'presente' && coinsOf(ev.user) < 1) continue;
         const last = this.lastCommand.get(w.id) || 0;
         if (Date.now() - last < w.cooldown * 1000) continue;
         this.lastCommand.set(w.id, Date.now());
-        this.spin(w.id, ev.user, w.command);
+        this.spin(w.id, ev.user, mainCommand(w.command));
       }
       if (ev.type === 'gift' && !ev.streaking && (w.giftId || w.giftName)) {
         const sameId = w.giftId && w.giftId === ev.giftId;

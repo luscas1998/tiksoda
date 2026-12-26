@@ -65,7 +65,7 @@ Dá pra ajustar pelo link:
 
 - `?max=6` quantos itens aparecem (padrão 8)
 - `?tempo=15` cada item some depois de 15 segundos (padrão: não some)
-- `?tipos=gift,follow` quais eventos mostrar (`chat`, `gift`, `follow`, `share`)
+- `?tipos=gift,follow` quais eventos mostrar (`gift`, `follow`, `share`, `sub` = inscrição, `chat`). Sem a opção, mostra todos menos o `chat`
 
 Exemplo: `http://tiksoda.localtest.me:3330/overlay/eventos?max=5&tempo=20&tipos=gift,follow,share`
 
@@ -148,13 +148,14 @@ O chat pede música no seu Spotify e o overlay `/overlay/musica` mostra o que es
 - **Quem pode pedir:** todo mundo, ou só seguidores, amigos, fã-clube (quem mandou **Heart Me**), assinantes, moderadores ou quem mandou presente na live (pode marcar mais de um).
 - Espera por pessoa, pedidos por pessoa, tamanho da fila, duração máxima, bloquear explícitas, artistas/palavras e usuários bloqueados.
 - **Pular:** `!pular` por votação (ex.: 3 votos; 1 = pula na hora), com filtro de quem vota, moderador pulando direto e opção de só deixar pular música pedida pelo chat.
-- **⭐ Presente que fura a fila:** escolha um presente no painel. Quem mandar passa a música na frente dos pedidos normais. Se ainda não pediu, fica guardado até o fim da live e vale no próximo pedido, sem espera nem limite de fila. Combo de 3 vale por 3 músicas. Música com prioridade precisa do dobro de votos pra pular.
+- **⭐ Presente que fura a fila:** escolha um presente no painel. Quem mandar passa a música na frente dos pedidos normais. Se ainda não pediu, fica guardado até o fim da live e vale no próximo pedido, sem espera nem limite de fila. Combo de 3 vale por 3 músicas. Essa música tem seu próprio número de votos pra pular; a do presente especial também.
 - **🛡️ Presente especial:** escolha um presente no painel. Quem mandar tem a música mais perto de tocar levada pro topo, e ela toca 1:30 sem aceitar `!pular` (nem de moderador). O ⏭ do painel sempre funciona. O overlay `/overlay/especial` mostra o presente pulsando, com texto em arco-íris (`?texto=Especial`).
 - **🔊 Efeitos sonoros:** pedido, voto, pulo, fura-fila e presente especial. São gerados pelo próprio app (`public/shared/sons.js`), sem áudio de terceiros. Volume e quais tocam ficam no painel; no link, `?sons=0` e `?volume=70`.
 - **Fila:** fica no TikSoda, e a próxima música só vai pro Spotify uns 20 segundos antes de a atual acabar. No painel dá pra furar, proteger ou tirar cada pedido. Fila e fura-filas ficam salvos se o app fechar no meio da live, e zeram em live nova.
 - Controles de tocar/pausar/anterior/próxima e pedido de teste no painel.
-- O overlay mostra a votação do `!pular` (quem votou e quantos faltam), a fila com quem pediu e o que cada presente faz.
-- Opções do overlay: `?capa=0`, `?pedido=0`, `?barra=0`, `?avisos=0` (sem os avisos de pedido, voto e presente), `?votos=0`, `?oferta=0` (sem a linha dos presentes), `?fila=3` (próximos pedidos; 0 esconde), `?pausada=0` (some quando pausa), `?tamanho=120`.
+- **Comandos:** cada campo aceita vários, separados por vírgula (`!musica, !pedir`). Maiúscula e acento não fazem diferença; vale também pro TTS e pra roleta.
+- O overlay tem botões de pausar e pular (`?botoes=0` tira) e mostra a votação do `!pular` (quem votou, até zerar, e quantos faltam), a fila com quem pediu e o que cada presente faz.
+- Opções do overlay: `?capa=0`, `?pedido=0`, `?barra=0`, `?avisos=0` (sem os avisos de pedido, voto e presente), `?votos=0`, `?oferta=0` (sem a linha dos presentes), `?quem=0` (sem o aviso de quem pode pedir), `?comandos=0` (sem os comandos passando), `?fila=10` (próximos pedidos; 0 esconde), `?pausada=0` (some quando pausa), `?tamanho=120`.
 
 ## Jogos (aba Jogos do painel)
 

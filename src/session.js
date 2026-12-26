@@ -74,6 +74,7 @@ export class Session extends EventEmitter {
       case 'like':
         this.user(ev.user).likes += ev.likeCount;
         t.likes += ev.likeCount;
+        t.roomLikes = Math.max(t.roomLikes || 0, ev.totalLikes || 0); // total que o TikTok mostra, desde o começo da live
         break;
       case 'gift':
         if (ev.streaking) return true;

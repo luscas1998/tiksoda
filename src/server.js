@@ -483,7 +483,11 @@ function publish(event) {
   // Durante um combo o presente chega várias vezes; guarda só o final no histórico.
   if (!event.streaking && event.type !== 'like' && event.type !== 'member') {
     recent.push(event);
-    if (recent.length > RECENT_MAX) recent.shift();
+    // Chat cheio não pode apagar os presentes, follows e shares do histórico.
+    if (recent.length > RECENT_MAX) {
+      const chats = recent.filter((e) => e.type === 'chat').length;
+      recent.splice(chats > RECENT_MAX / 2 ? recent.findIndex((e) => e.type === 'chat') : 0, 1);
+    }
   }
   broadcast({ kind: 'event', event });
 }

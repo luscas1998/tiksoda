@@ -18,6 +18,8 @@
     margin: 0 0 10px; font-size: 20px; display: flex; align-items: center; gap: 8px;
     text-shadow: var(--ov-text-shadow);
   }
+  .total { margin: 0 0 10px; padding: 8px 10px; border-radius: calc(var(--ov-radius) * .7); background: var(--ov-item-strong); text-align: center; font-size: 15px; font-weight: 600; text-shadow: var(--ov-text-shadow); }
+  .total b { display: block; font-size: 30px; line-height: 1.1; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
   h1 .icon { font-size: 22px; }
   ol { list-style: none; margin: 0; padding: 0; position: relative; }
   li {
@@ -47,6 +49,7 @@
 </head>
 <body>
 <div class="box" id="box">
+  <div class="total" id="total" hidden><b></b>likes na live</div>
   <h1><span class="icon" id="icon"></span><span id="title"></span></h1>
   <ol id="list"></ol>
 </div>
@@ -62,7 +65,7 @@
     coins: { title: mensal ? 'Top presentes do mês' : 'Top presentes', icon: mensal ? '🏆' : '🪙', accent: '#ffc93c' },
   }[kind];
 
-  // Opções pela URL: ?top=5&titulo=Meu%20top&fundo=0
+  // Opções pela URL: ?top=5&titulo=Meu%20top&fundo=0 · ?total=0 (mensal de likes: sem o total da live)
   const params = new URLSearchParams(location.search);
   const TOP = Math.min(20, Number(params.get('top')) || (mensal ? 10 : 5));
   document.getElementById('title').textContent = params.get('titulo') || DEFAULTS.title;
@@ -95,9 +98,15 @@
     setTimeout(() => list.querySelectorAll('.flash').forEach((el) => el.classList.remove('flash')), 350);
   }
 
+  // Mensal de likes: no topo, o total da live de agora (o mesmo número que o TikTok mostra).
+  const total = document.getElementById('total');
+  total.hidden = !mensal || kind !== 'likes' || params.get('total') === '0';
+  const showTotal = (r) => { total.querySelector('b').textContent = Math.max(r?.totals?.likes || 0, r?.totals?.roomLikes || 0).toLocaleString('pt-BR'); };
+
   connectLive(mensal ? {
-    onHello: ({ monthly }) => render(monthly),
+    onHello: ({ monthly, rankings }) => { render(monthly); showTotal(rankings); },
     onMonthly: render,
+    onRankings: showTotal,
   } : {
     onHello: ({ rankings }) => render(rankings),
     onRankings: render,

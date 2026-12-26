@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import { TikTokLiveConnection, WebcastEvent, ControlEvent } from 'tiktok-live-connector';
 import {
   normalizeChat, normalizeGift, normalizeLike, normalizeFollow,
-  normalizeShare, normalizeMember, normalizeRoomUser,
+  normalizeShare, normalizeSub, normalizeMember, normalizeRoomUser,
 } from './normalize.js';
 
 // Cuida da conexão com a live. Emite:
@@ -65,6 +65,7 @@ export class LiveManager extends EventEmitter {
     conn.on(WebcastEvent.LIKE, forward(normalizeLike));
     conn.on(WebcastEvent.FOLLOW, forward(normalizeFollow));
     conn.on(WebcastEvent.SHARE, forward(normalizeShare));
+    conn.on(WebcastEvent.SUB_NOTIFY, forward(normalizeSub));
     conn.on(WebcastEvent.MEMBER, forward(normalizeMember));
     conn.on(WebcastEvent.ROOM_USER, (data) => {
       const ev = normalizeRoomUser(data);

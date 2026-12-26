@@ -17,8 +17,8 @@ main.musica > .col { display: grid; gap: inherit; min-width: 0; }
 .np-info small { color: var(--warn); font-weight: 600; }
 .np-ctrl { margin-top: 12px; align-items: center; }
 .np-ctrl button { min-width: 44px; font-size: 16px; }
-.np-preview { width: 420px; max-width: 100%; height: 390px; }
-.np-preview iframe { width: 560px; height: 520px; transform: scale(.75); transform-origin: 0 0; }
+.np-preview { width: 420px; max-width: 100%; height: 645px; }
+.np-preview iframe { width: 560px; height: 860px; transform: scale(.75); transform-origin: 0 0; }
 .who label { padding: 6px 10px; font-size: 13px; }
 .skip-box { border-top: 1px solid var(--line); padding-top: 14px; }
 .log li .track { color: var(--text); }

@@ -42,6 +42,8 @@ export function simulate(type, opts = {}) {
       ev.user.id = `${ev.user.id}-${seq}`;
       return ev;
     }
+    case 'sub':
+      return { ...base('sub'), months: 1 + Math.floor(Math.random() * 6) };
     case 'share':
     case 'member':
       return base(type);

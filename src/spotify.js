@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { randomBytes, createHash } from 'node:crypto';
 import { JsonStore } from './store.js';
+import { cleanCommands, mainCommand, matchCommand } from './commands.js';
 
 // Spotify: o chat pede música (!musica nome), pula por votação (!pular) e o
 // overlay /overlay/musica mostra o que está tocando.
@@ -53,9 +54,10 @@ const DEFAULTS = {
   onlyRequestedSkip: false, // !pular só vale em música pedida pelo chat
   prioEnabled: true,       // um presente fura a fila
   prioGift: null,          // { giftId, giftName, image }
-  prioDoubleVotes: true,   // música com prioridade precisa do dobro de votos pra pular
+  prioVotes: null,         // votos pra pular a música que furou a fila (null: ainda não escolhido)
   superEnabled: true,      // presente especial: topo da fila + proteção do !pular
   superGift: null,         // { giftId, giftName, image }
+  superVotes: null,        // votos pra pular a do presente especial, depois do tempo protegido
   superSeconds: 90,        // tempo tocando sem aceitar !pular
   sounds: { pedido: true, voto: true, pular: true, furafila: true, especial: true }, // efeitos do overlay
   soundVolume: 70,
@@ -67,7 +69,6 @@ const clamp = (n, min, max, def) => {
 };
 const plain = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const list = (s) => String(s || '').split(/[,\n]/).map((w) => plain(w).replace(/^@/, '').trim()).filter(Boolean);
-const cmd = (s, def) => String(s || '').trim().split(/\s+/)[0].slice(0, 30).toLowerCase() || def;
 const whoList = (v) => {
   const arr = (Array.isArray(v) ? v : [v]).filter((x) => WHO.includes(x));
   return arr.length && !arr.includes('todos') ? arr : ['todos'];
@@ -115,7 +116,7 @@ export class Spotify extends EventEmitter {
     this.skipJob = null;
     this.sending = null;
     this.retryAt = 0;
-    this.votes = new Set();       // quem já votou pra pular a música atual
+    this.votes = new Map();       // quem já votou pra pular a música atual (id -> pessoa)
     this.shieldTries = new Set(); // quem tentou pular a música protegida (avisa uma vez só)
     this.lastByUser = new Map();
     this.chain = Promise.resolve();
@@ -137,10 +138,13 @@ export class Spotify extends EventEmitter {
 
   update(input = {}) {
     const c = { ...DEFAULTS, ...this.store.data, ...input };
+    // Até a 0.13.1 era só "o dobro" ou "igual": quem atualiza começa com o mesmo número de votos.
+    const skipVotes = clamp(c.skipVotes, 1, 50, 3);
+    const paidVotes = skipVotes * (c.prioDoubleVotes === false ? 1 : 2);
     this.store.data = {
       clientId: String(c.clientId || '').trim().replace(/[^a-zA-Z0-9]/g, '').slice(0, 64),
       enabled: c.enabled !== false,
-      command: cmd(c.command, '!musica'),
+      command: cleanCommands(c.command, '!musica'),
       who: whoList(c.who),
       minCoins: clamp(c.minCoins, 1, 1_000_000, 1),
       cooldown: clamp(c.cooldown, 0, 3600, 120),
@@ -151,17 +155,18 @@ export class Spotify extends EventEmitter {
       blockedWords: String(c.blockedWords || '').slice(0, 2000),
       ignoredUsers: String(c.ignoredUsers || '').slice(0, 2000),
       skipEnabled: c.skipEnabled !== false,
-      skipCommand: cmd(c.skipCommand, '!pular'),
+      skipCommand: cleanCommands(c.skipCommand, '!pular'),
       skipWho: whoList(c.skipWho),
-      skipVotes: clamp(c.skipVotes, 1, 50, 3),
+      skipVotes,
       modsSkip: c.modsSkip !== false,
       onlyRequestedSkip: !!c.onlyRequestedSkip,
       playMode: c.playMode === 'fila' ? 'fila' : 'agora',
       prioEnabled: c.prioEnabled !== false,
       prioGift: giftOf(c.prioGift),
-      prioDoubleVotes: c.prioDoubleVotes !== false,
+      prioVotes: clamp(c.prioVotes || paidVotes, 1, 100, paidVotes),
       superEnabled: c.superEnabled !== false,
       superGift: giftOf(c.superGift),
+      superVotes: clamp(c.superVotes || paidVotes, 1, 100, paidVotes),
       superSeconds: clamp(c.superSeconds, 10, 600, 90),
       sounds: Object.fromEntries(Object.keys(DEFAULTS.sounds).map((k) => [k, c.sounds?.[k] !== false])),
       soundVolume: clamp(c.soundVolume, 0, 100, 70),
@@ -178,11 +183,16 @@ export class Spotify extends EventEmitter {
       now: this.now,
       pending: this.pending,
       votes: {
-        count: this.votes.size, needed: this.votesNeeded(), command: this.config.skipCommand,
+        count: this.votes.size, needed: this.votesNeeded(), command: mainCommand(this.config.skipCommand),
+        users: [...this.votes.values()].map((u) => ({ nickname: u?.nickname || '', username: u?.username || '', avatar: u?.avatar || '' })),
         open: this.config.skipEnabled && !!this.now && (!this.config.onlyRequestedSkip || !!this.now.requested),
       },
       offer: {
-        command: this.config.command,
+        command: this.config.enabled ? mainCommand(this.config.command) : '',
+        skipCommand: this.config.skipEnabled ? mainCommand(this.config.skipCommand) : '',
+        // Quem pode, em texto; vazio = todo mundo.
+        who: this.config.who.includes('todos') ? '' : this.whoText(this.config.who),
+        skipWho: this.config.skipWho.includes('todos') ? '' : this.whoText(this.config.skipWho),
         prioGift: this.config.enabled && this.prioOn ? this.config.prioGift : null,
         gift: this.config.enabled && this.superOn ? this.config.superGift : null,
         seconds: this.config.superSeconds,
@@ -216,7 +226,8 @@ export class Spotify extends EventEmitter {
   get superOn() { return this.config.superEnabled && !!this.config.superGift; }
 
   votesNeeded() {
-    return this.config.skipVotes * (this.config.prioDoubleVotes && this.now?.level >= PRIORIDADE ? 2 : 1);
+    const { skipVotes, prioVotes, superVotes } = this.config;
+    return { [PRIORIDADE]: prioVotes, [PROTEGIDA]: superVotes }[this.now?.level] || skipVotes;
   }
 
   // Em que ponto da música estamos agora (o Spotify só é consultado a cada poucos segundos).
@@ -553,16 +564,13 @@ export class Spotify extends EventEmitter {
     if (!this.connected) return null;
     if (ev.type !== 'chat') return null;
     const c = this.config;
-    const text = String(ev.comment || '').trim();
-    const [first] = text.split(/\s+/);
-    const word = (first || '').toLowerCase();
-    if (c.enabled && word === c.command) {
-      const query = text.slice(first.length).trim();
+    const query = c.enabled ? matchCommand(ev.comment, c.command) : null;
+    if (query !== null) {
       if (!query) return null;
       this.chain = this.chain.then(() => this.request(query, ev, coinsOf)).catch(() => {});
       return true;
     }
-    if (c.skipEnabled && word === c.skipCommand) return this.voteSkip(ev, coinsOf);
+    if (c.skipEnabled && matchCommand(ev.comment, c.skipCommand) !== null) return this.voteSkip(ev, coinsOf);
     return null;
   }
 
@@ -669,7 +677,7 @@ export class Spotify extends EventEmitter {
     if (!mod && c.onlyRequestedSkip && !this.now.requestedBy) return fail('só dá pra pular música pedida pelo chat');
     const voter = user?.id || user?.username || ev.id;
     if (!mod && this.votes.has(voter)) return fail('já votou nesta música');
-    this.votes.add(voter);
+    this.votes.set(voter, user);
     const count = this.votes.size;
     const needed = this.votesNeeded();
     const done = mod || count >= needed;

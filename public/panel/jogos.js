@@ -10,7 +10,7 @@ const api = async (url, method = 'GET', body) => {
 };
 const run = async (fn, ok) => { try { await fn(); if (ok) toast(ok); return true; } catch (err) { toast(err.message, 'err'); return false; } };
 const ICON = { mob: '🧟', item: '📦', efeito: '🧪', tnt: '🧨', raio: '⚡', fogos: '🎆', cura: '💖', tempo: '🌙', comando: '⌨️', caixa: '🧨' };
-const WHEN = { likes: '❤️', follow: '💗', share: '🔁', chat: '💬', coins: '🪙' };
+const WHEN = { likes: '❤️', follow: '💗', share: '🔁', chat: '💬', coins: '🪙', any: '🎁' };
 const WHY = { mundo: 'Entre num mundo', morto: 'Esperando você renascer', pausa: 'Jogo pausado', espectador: 'Saia do modo espectador' };
 const KIND = { mob: 'mobs', item: 'items', efeito: 'effects' };
 
@@ -96,7 +96,7 @@ function render(s) {
 }
 
 const when = (t) => ({
-  gift: () => escapeHtml(t.giftName), coins: () => `Presente de ${formatNumber(t.min)}+ moedas`, likes: () => `A cada ${formatNumber(t.amount)} likes`,
+  gift: () => escapeHtml(t.giftName), any: () => 'Qualquer presente', coins: () => `Presente de ${formatNumber(t.min)}+ moedas`, likes: () => `A cada ${formatNumber(t.amount)} likes`,
   follow: () => 'Seguiu', share: () => 'Compartilhou', chat: () => `“${escapeHtml(t.word)}” no chat`,
 }[t.type]());
 const picture = (t) => {

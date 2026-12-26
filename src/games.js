@@ -7,6 +7,7 @@ import { plain } from './commands.js';
 // O mod do TikSoda se conecta aqui (ws /jogo) e recebe uma ação de cada vez.
 //
 // Gatilhos: { type: 'gift', giftId, giftName, each }   presente específico (each: multiplica pelo combo)
+//           { type: 'any', each }                      todo presente, junto com a ação própria dele
 //           { type: 'coins', min, each }               qualquer presente a partir de N moedas
 //           { type: 'likes', amount }                  a cada N likes na live
 //           { type: 'follow' } · { type: 'share' }
@@ -18,7 +19,7 @@ export const ACTIONS = ['mob', 'item', 'efeito', 'tnt', 'raio', 'fogos', 'cura',
 // Dois modos do Minecraft, um ativo por vez. O modo de cada ação sai do tipo dela.
 export const MODES = { tnt: 'Minecraft TNT', interativo: 'Minecraft Interativo' };
 const modeOf = (rule) => (rule.action.type === 'caixa' ? 'tnt' : 'interativo');
-export const MOD_VERSION = '1.2.0'; // versão do mod que acompanha o app
+export const MOD_VERSION = '1.3.0'; // versão do mod que acompanha o app
 // O jogo da caixa.
 const BOX = {
   tnt: { label: 'TNT na caixa', max: 100 }, tntforte: { label: 'TNT forte', max: 20 }, tntfraca: { label: 'TNT fraca', max: 100 }, tntfalsa: { label: 'TNT falsa', max: 100 },
@@ -107,6 +108,7 @@ export class Games extends EventEmitter {
         trigger = { type: 'gift', giftId: text(t.giftId, 40), giftName: text(t.giftName, 80), each: t.each !== false };
         if (!trigger.giftId && !trigger.giftName) throw new Error('Escolha o presente.');
         break;
+      case 'any': trigger = { type: 'any', each: t.each !== false }; break;
       case 'coins': trigger = { type: 'coins', min: int(t.min, 1, 1e6, 1), each: t.each !== false }; break;
       case 'likes': trigger = { type: 'likes', amount: int(t.amount, 1, 1e7, 100) }; break;
       case 'follow': case 'share': trigger = { type: t.type }; break;
@@ -178,6 +180,7 @@ export class Games extends EventEmitter {
         const top = Math.max(...ranges.map((r) => r.trigger.min));
         hits = ranges.filter((r) => r.trigger.min === top);
       }
+      hits = [...hits, ...on.filter((r) => r.trigger.type === 'any')];
       const reason = `${ev.repeatCount > 1 ? `${ev.repeatCount}x ` : ''}${ev.giftName}`;
       for (const r of hits) this.push(r, ev.user, reason, r.trigger.each ? ev.repeatCount : 1);
     } else if (ev.type === 'like') {
@@ -215,7 +218,7 @@ export class Games extends EventEmitter {
     if (!this.socket && Date.now() - this.lastSeen > 5 * 60_000) return;
     const a = rule.action;
     const count = maxOf(a) ? Math.min(maxOf(a), a.count * Math.max(1, times)) : 1;
-    const paid = rule.trigger.type === 'gift' || rule.trigger.type === 'coins';
+    const paid = ['gift', 'any', 'coins'].includes(rule.trigger.type);
     if (this.queue.length >= QUEUE_MAX) {
       // Fila cheia: presente tira do fim da fila algo que não foi pago.
       const i = paid ? this.queue.findLastIndex((q) => !q.paid) : -1;

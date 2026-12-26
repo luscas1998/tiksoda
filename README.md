@@ -49,12 +49,17 @@ O LIVE Studio não aceita `localhost` nem `127.0.0.1` no campo de link, por isso
 | Ranking mensal de likes | `/overlay/ranking-mensal-likes` | pronto |
 | Ranking mensal de coins | `/overlay/ranking-mensal-coins` | pronto |
 | Metas (presente, likes, seguidores, shares, coins) | `/overlay/meta/<id>` (um link por meta) | pronto |
+| Hall da fama (maior presente, inscritos, Heart Me) | `/overlay/hall-presentes`, `/overlay/hall-inscritos`, `/overlay/hall-heartme` | pronto |
 | Chat | `/overlay/chat` | pronto |
 | Roleta | `/overlay/roleta/<id>` (um link por roleta) | pronto |
 | TTS (comentários em voz alta) | `/overlay/tts` | pronto |
 | Contadores (likes, seguidores, shares, coins, espectadores, presentes) | `/overlay/contadores` | pronto |
 | Tocando agora (Spotify) | `/overlay/musica` | pronto |
 | Vídeo do YouTube | `/overlay/video` | pronto |
+
+### Clique nos overlays
+
+Com o overlay aberto numa página (ou num monitor dentro do Minecraft, com o WebDisplays), cada clique solta corações. No chat, clicar num comentário fixa ele no topo, em todos os lugares onde o chat está aberto; clicar de novo solta. `?coracoes=0` e `?fixar=0` desligam.
 
 ### Temas
 
@@ -66,9 +71,9 @@ Dá pra ajustar pelo link:
 
 - `?max=6` quantos itens aparecem (padrão 8)
 - `?tempo=15` cada item some depois de 15 segundos (padrão: não some)
-- `?tipos=gift,follow` quais eventos mostrar (`gift`, `follow`, `share`, `sub` = inscrição, `chat`). Sem a opção, mostra todos menos o `chat`
+- `?tipos=gift,follow` quais eventos mostrar (`gift`, `follow`, `share`, `sub` = inscrição, `chat`). Sem a opção, mostra `gift`, `follow` e `sub`
 
-Exemplo: `http://tiksoda.localtest.me:3330/overlay/eventos?max=5&tempo=20&tipos=gift,follow,share`
+Exemplo: `http://tiksoda.localtest.me:3330/overlay/eventos?max=5&tempo=20&tipos=gift,follow,sub`
 
 ### Opções dos alertas
 

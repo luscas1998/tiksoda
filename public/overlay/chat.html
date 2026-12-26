@@ -29,11 +29,22 @@
   html[data-tema="claro"] .msg.gift .texto { color: #b07800; }
   .msg.gift img { width: 1.4em; height: 1.4em; vertical-align: middle; margin-left: .2em; }
   .badge { font-size: .75em; margin-right: .3em; }
+  #lista { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
+  #lista .msg { flex: none; }
+  #fixados { flex: none; display: grid; gap: 6px; }
+  #fixados:empty { display: none; }
+  .fixa .msg { cursor: pointer; }
+  .fixo { background: var(--ov-bg-strong); max-width: 100%; box-shadow: inset 0 0 0 2px var(--ov-gold), var(--ov-shadow); }
+  .fixo .corpo::before { content: "📌 "; }
+  .fixo .corpo { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
   @keyframes entra { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
   @keyframes sai { to { opacity: 0; transform: translateX(-16px); } }
 </style>
+<script src="/shared/cliques.js"></script>
 </head>
 <body>
+<div id="fixados"></div>
+<div id="lista"></div>
 <script type="module">
   import { connectLive, escapeHtml, initials, formatNumber } from '/shared/live-client.js';
 
@@ -44,6 +55,8 @@
   //   ?avatar=0      sem foto
   //   ?comandos=0    esconde mensagens que começam com ! (ex.: !falar, !roleta)
   //   ?presentes=1   mostra os presentes no meio do chat
+  //   ?fixar=0       clicar num comentário não fixa
+  //   ?coracoes=0    sem os corações do clique
   //   ?tema=neon
   const params = new URLSearchParams(location.search);
   const MAX = Math.min(50, Number(params.get('max')) || 10);
@@ -58,15 +71,14 @@
   const corDe = (s) => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return CORES[h % CORES.length]; };
   let top1 = '';
   const PREVIA = params.get('previa') === '1';
-  const limparFalsas = () => document.body.querySelectorAll('.msg.falsa').forEach((el) => el.remove());
+  const FIXAR = !PREVIA && params.get('fixar') !== '0';
+  const lista = document.getElementById('lista');
+  document.body.classList.toggle('fixa', FIXAR);
+  const limparFalsas = () => lista.querySelectorAll('.msg.falsa').forEach((el) => el.remove());
 
-  function add(ev, falsa = false) {
-    if (ev.streaking) return;
-    if (ev.type === 'gift' ? !PRESENTES : ev.type !== 'chat') return;
-    if (ev.type === 'chat' && !COMANDOS && String(ev.comment).trim().startsWith('!')) return;
-    if (falsa !== true) limparFalsas();
+  function montar(ev) {
     const el = document.createElement('div');
-    el.className = `msg ${ev.type}${falsa === true ? ' falsa' : ''}`;
+    el.evento = ev;
     el.style.setProperty('--cor-nome', corDe(ev.user.username || ev.user.nickname));
     const avatar = ev.user.avatar
       ? `<div class="avatar" style="background-image:url('${escapeHtml(ev.user.avatar)}')"></div>`
@@ -76,9 +88,27 @@
       ? `enviou ${ev.repeatCount > 1 ? `${ev.repeatCount}x ` : ''}${escapeHtml(ev.giftName)}${ev.giftImage ? `<img src="${escapeHtml(ev.giftImage)}" alt="">` : ' 🎁'} · ${formatNumber(ev.totalCoins)} coins`
       : escapeHtml(ev.comment);
     el.innerHTML = `${avatar}<div class="corpo">${badge}<span class="nome">${escapeHtml(ev.user.nickname)}</span><span class="texto">${texto}</span></div>`;
-    document.body.appendChild(el);
-    const all = document.body.querySelectorAll('.msg');
-    if (all.length > MAX) all[0].remove();
+    return el;
+  }
+
+  // Clicar num comentário fixa no topo, em todos os lugares onde o chat está aberto. Clicar de novo solta.
+  function fixados(l) {
+    document.getElementById('fixados').replaceChildren(...(l || []).map((ev) => { const el = montar(ev); el.className = 'msg fixo'; return el; }));
+  }
+  if (FIXAR) document.addEventListener('click', (e) => {
+    const ev = e.target.closest('.msg')?.evento;
+    if (ev?.type === 'chat') fetch('/api/chat/fixar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ev) }).catch(() => {});
+  });
+
+  function add(ev, falsa = false) {
+    if (ev.streaking) return;
+    if (ev.type === 'gift' ? !PRESENTES : ev.type !== 'chat') return;
+    if (ev.type === 'chat' && !COMANDOS && String(ev.comment).trim().startsWith('!')) return;
+    if (falsa !== true) limparFalsas();
+    const el = montar(ev);
+    el.className = `msg ${ev.type}${falsa === true ? ' falsa' : ''}`;
+    lista.appendChild(el);
+    if (lista.children.length > MAX) lista.firstChild.remove();
     if (TEMPO) setTimeout(() => { el.classList.add('sai'); setTimeout(() => el.remove(), 350); }, TEMPO);
   }
 
@@ -91,7 +121,7 @@
   }
   let testando = false;
   connectLive({
-    onHello: ({ recent, rankings }) => { setTop(rankings); if (!TEMPO) recent.forEach((ev) => add(ev)); },
+    onHello: ({ recent, rankings, pinned }) => { setTop(rankings); fixados(pinned); lista.replaceChildren(); if (!TEMPO) recent.forEach((ev) => add(ev)); },
     onEvent: (ev) => add(ev),
     // Chat falso (botão "Testar chat" do painel). Ao parar, as mensagens falsas somem.
     onChatTest: ({ on, event }) => {
@@ -99,6 +129,7 @@
       if (event) add(event, true);
       if (!on) exemplo();
     },
+    onPinned: fixados,
     onRankings: setTop,
   });
 </script>

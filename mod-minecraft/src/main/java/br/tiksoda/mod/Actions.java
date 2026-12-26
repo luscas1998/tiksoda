@@ -257,7 +257,9 @@ final class Actions {
         if (show.equals("nada")) return;
         Component name = Component.literal(who.isEmpty() ? "Live" : who).withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD);
         Component what = Component.literal((reason.isEmpty() ? "" : reason + " → ") + label).withStyle(ChatFormatting.WHITE);
-        if (show.equals("titulo")) {
+        // Quem joga neste PC vê o aviso do TikSoda, do tamanho da tela; convidado sem o mod vê o título comum.
+        if (show.equals("titulo") && p.getServer().isSingleplayerOwner(p.getGameProfile())) Notice.show(name, what);
+        else if (show.equals("titulo")) {
             p.connection.send(new ClientboundSetTitlesAnimationPacket(5, 50, 10));
             p.connection.send(new ClientboundSetSubtitleTextPacket(what));
             p.connection.send(new ClientboundSetTitleTextPacket(name));

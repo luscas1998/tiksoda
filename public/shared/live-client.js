@@ -1,6 +1,6 @@
 // Cliente usado pelo painel e pelos overlays para receber eventos ao vivo.
 // Reconecta sozinho se o app for fechado e aberto de novo.
-export function connectLive({ onHello, onEvent, onStatus, onRankings, onMonthly, onGoals, onGoalComplete, onPlay, onTts, onTtsControl, onTtsLog, onWheels, onWheelSpin, onMusic, onMusicRequest, onMusicVote, onMusicBoost, onMusicLog, onVideos, onVideo, papel, onAuction, onAuctionBid, onMember, onChatTest, onGames, onGameDone, onGameLists, onSocket } = {}) {
+export function connectLive({ onHello, onEvent, onStatus, onRankings, onMonthly, onGoals, onGoalComplete, onPlay, onTts, onTtsControl, onTtsLog, onWheels, onWheelSpin, onMusic, onMusicRequest, onMusicVote, onMusicBoost, onMusicLog, onVideos, onVideo, papel, onHall, onPinned, onAuction, onAuctionBid, onMember, onChatTest, onGames, onGameDone, onGameLists, onSocket } = {}) {
   let retry = 500;
   // O painel (shell.js) escuta estes eventos pra mostrar o status no topo.
   const emit = (name, detail) => { try { window.dispatchEvent(new CustomEvent(name, { detail })); } catch { /* overlay */ } };
@@ -34,6 +34,8 @@ export function connectLive({ onHello, onEvent, onStatus, onRankings, onMonthly,
       else if (data.kind === 'music-boost') onMusicBoost?.(data.boost);
       else if (data.kind === 'videos') onVideos?.(data.videos);
       else if (data.kind.startsWith('video-')) onVideo?.(data.kind.slice(6), data.data);
+      else if (data.kind === 'hall') onHall?.(data.hall);
+      else if (data.kind === 'pinned') onPinned?.(data.pinned);
       else if (data.kind === 'auction') onAuction?.(data.auction);
       else if (data.kind === 'auction-bid') onAuctionBid?.(data.bid);
       else if (data.kind === 'member') onMember?.(data.play);

@@ -10,7 +10,7 @@ const PREVIEW_MAX_H = 240;
 const CATS = [
   { id: '', label: 'Todos' },
   { id: 'live', label: '📣 Alertas e chat', slugs: ['eventos', 'alertas', 'chat', 'tts', 'contadores'] },
-  { id: 'rank', label: '🏆 Rankings', slugs: ['ranking-likes', 'ranking-coins', 'ranking-mensal-likes', 'ranking-mensal-coins'] },
+  { id: 'rank', label: '🏆 Rankings', slugs: ['ranking-likes', 'ranking-coins', 'ranking-mensal-likes', 'ranking-mensal-coins', 'hall-presentes', 'hall-inscritos', 'hall-heartme'] },
   { id: 'interativo', label: '🎡 Interativos', slugs: ['metas', 'roleta', 'leilao', 'leilao-compacto', 'membros', 'midia', 'musica', 'video', 'especial'] },
 ];
 
@@ -36,6 +36,7 @@ function render(list, port) {
           <button class="secondary" data-copy>Copiar</button>
           <a class="secondary button ov-open" href="/overlay/${o.slug}" target="_blank">Abrir</a>
           ${o.slug === 'chat' ? '<button class="secondary" data-chat-falso data-dica="Mensagens de mentira por 2 minutos, só no overlay do chat. Não aciona TTS, música, roleta nem ranking, e some quando você para ou entra ao vivo.">▶ Testar chat</button>' : ''}
+          ${o.slug.startsWith('hall-') ? `<button class="secondary" data-zerar="${o.slug.slice(5)}">Zerar</button>` : ''}
         </div>` : ''}
       </div>
       ${o.ready && !o.tab ? `<div class="ov-preview"><span class="preview-label">Prévia ao vivo</span>${previewHtml(o)}</div>` : ''}
@@ -96,6 +97,13 @@ document.addEventListener('click', async (e) => {
   copy.textContent = 'Copiado!';
   toast('Link copiado. Cole no LIVE Studio em Adicionar fonte → Link.');
   setTimeout(() => (copy.textContent = 'Copiar'), 1500);
+});
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-zerar]');
+  if (!b || !await ask('Zerar este hall da fama? Todos os nomes somem e não dá pra desfazer.', { ok: 'Zerar', danger: true })) return;
+  const res = await fetch(`/api/hall/${b.dataset.zerar}/zerar`, { method: 'POST' });
+  toast(res.ok ? 'Hall zerado.' : 'Não deu certo.', res.ok ? '' : 'err');
 });
 
 const info = await (await fetch('/api/status')).json();

@@ -18,6 +18,7 @@ import { importTikTokGifts } from './giftImport.js';
 import { TextToSpeech } from './tts.js';
 import { Wheels } from './wheels.js';
 import { Spotify } from './spotify.js';
+import { HallOfFame } from './hall.js';
 import { Videos } from './videos.js';
 import { Auction } from './auction.js';
 import { Members } from './members.js';
@@ -71,6 +72,7 @@ const media = new MediaLibrary(DATA_DIR);
 const actions = new ActionRules(DATA_DIR, media);
 const goals = new GiftGoals(DATA_DIR, media);
 const monthly = new MonthlyRanking(DATA_DIR);
+const hall = new HallOfFame(DATA_DIR);
 const tts = new TextToSpeech(DATA_DIR);
 const wheels = new Wheels(DATA_DIR, media);
 const spotify = new Spotify(DATA_DIR, PORT);
@@ -88,6 +90,7 @@ const coinsOf = (user) => session.data.users[user?.id || user?.username]?.coins 
 app.use('/midia', express.static(media.dir, { fallthrough: false }));
 // Ícones dos presentes: primeiro os baixados neste PC, depois os que acompanham o app.
 app.use('/presentes', express.static(gifts.dir, { maxAge: '7d' }), express.static(PRESENTES, { maxAge: '7d' }));
+app.use('/hall-fotos', express.static(hall.dir, { maxAge: '7d', setHeaders: (res) => { res.setHeader('Content-Type', 'image/webp'); res.setHeader('X-Content-Type-Options', 'nosniff'); } }));
 app.use('/tts-audio', express.static(tts.dir, { fallthrough: false }));
 const recent = [];
 const RECENT_MAX = 50;
@@ -133,7 +136,7 @@ app.post('/api/sair', (_req, res) => {
 
 // ---------- backup das configurações ----------
 // Ações, metas, roletas, TTS, ranking mensal e o @. As mídias ficam em data/midia (copie a pasta).
-const BACKUP_FILES = ['config.json', 'acoes.json', 'metas.json', 'roletas.json', 'tts.json', 'mensal.json', 'gifts.json', 'spotify.json', 'membros.json', 'jogos.json', 'videos.json'];
+const BACKUP_FILES = ['config.json', 'acoes.json', 'metas.json', 'roletas.json', 'tts.json', 'mensal.json', 'gifts.json', 'spotify.json', 'membros.json', 'jogos.json', 'videos.json', 'hall.json'];
 app.get('/api/backup', (_req, res) => {
   const files = {};
   for (const f of BACKUP_FILES) {
@@ -165,6 +168,7 @@ app.post('/api/backup', express.json({ limit: '50mb' }), (req, res) => {
   gifts.reload();
   members.store.data = members.store.load();
   games.reload(); games.changed();
+  hall.reload(); broadcast({ kind: 'hall', hall: hall.publicState() });
   monthly.store.data = monthly.store.load();
   monthly.changed = true;
   broadcast({ kind: 'goals', goals: goals.publicList() });
@@ -209,6 +213,25 @@ app.post('/api/mensal/meu-usuario', (req, res) => {
   const myUsername = String(req.body?.username || '').replace(/^@/, '').trim();
   config = saveConfig({ myUsername });
   res.json({ ok: true, myUsername });
+});
+
+// ---------- hall da fama ----------
+app.post('/api/hall/:lista/zerar', (req, res) => {
+  try { hall.reset(req.params.lista); res.json({ ok: true }); } catch (err) { res.status(400).json({ error: err.message }); }
+});
+
+// ---------- comentários fixados ----------
+// Quem clica é o overlay do chat; todos os chats abertos mostram os mesmos. Clicar de novo solta.
+const PIN_MAX = 3;
+let pinned = [];
+function setPinned(list) { pinned = list; broadcast({ kind: 'pinned', pinned }); }
+app.post('/api/chat/fixar', (req, res) => {
+  const { id, comment, user } = req.body || {};
+  if (!id || !comment || !user) return res.status(400).json({ error: 'Comentário inválido.' });
+  const s = (v, max) => String(v ?? '').slice(0, max);
+  if (pinned.some((p) => p.id === id)) setPinned(pinned.filter((p) => p.id !== id));
+  else setPinned([...pinned, { id: s(id, 80), type: 'chat', comment: s(comment, 500), user: { username: s(user.username, 80), nickname: s(user.nickname, 80), avatar: /^(https:\/\/|\/)/.test(user.avatar || '') ? s(user.avatar, 1000) : '' } }].slice(-PIN_MAX));
+  res.json({ ok: true });
 });
 
 // ---------- metas de presente ----------
@@ -507,7 +530,7 @@ function publish(event) {
   // Com vídeo na tela, o !pular é do vídeo, não da música.
   if (!videos.handle(event, coinsOf)) spotify.handle(event, coinsOf);
   auction.handle(event);
-  if (isMyLive() && !event.simulated) monthly.record(event);
+  if (isMyLive() && !event.simulated) { monthly.record(event); hall.record(event); }
   for (const play of actions.match(event, likesBefore, session.data.totals.likes)) {
     broadcast({ kind: 'play', play });
   }
@@ -535,7 +558,7 @@ wss.on('connection', (socket, req) => {
   }
   socket.send(JSON.stringify({
     kind: 'hello', status: live.status, recent,
-    rankings: session.rankings(), monthly: monthly.rankings(), goals: goals.publicList(), wheels: wheels.list(), music: spotify.publicState(), videos: videos.publicState(), auction: auction.publicState(), chatTest: chatTest.running, games: games.publicState(),
+    rankings: session.rankings(), monthly: monthly.rankings(), goals: goals.publicList(), wheels: wheels.list(), music: spotify.publicState(), videos: videos.publicState(), hall: hall.publicState(), pinned, auction: auction.publicState(), chatTest: chatTest.running, games: games.publicState(),
   }));
 });
 
@@ -550,7 +573,7 @@ live.on('status', (status) => {
     lastLive = Date.now();
     const newLive = status.roomId && session.data.roomId !== status.roomId;
     session.ensureRoom(status.roomId);
-    if (newLive) { goals.resetForNewLive(); spotify.resetForNewLive(); videos.resetForNewLive(); }
+    if (newLive) { goals.resetForNewLive(); spotify.resetForNewLive(); videos.resetForNewLive(); setPinned([]); }
     // Primeira conexão bem-sucedida: assume que é a sua live (dá pra trocar no painel).
     if (!config.myUsername) config = saveConfig({ myUsername: status.username });
     autoRefreshGifts();
@@ -559,6 +582,7 @@ live.on('status', (status) => {
 });
 session.on('rankings', (rankings) => broadcast({ kind: 'rankings', rankings }));
 monthly.on('rankings', (rankings) => broadcast({ kind: 'monthly', rankings }));
+hall.on('change', (h) => broadcast({ kind: 'hall', hall: h }));
 goals.on('change', () => broadcast({ kind: 'goals', goals: goals.publicList() }));
 tts.on('speak', (item) => broadcast({ kind: 'tts', item }));
 tts.on('log', (log) => broadcast({ kind: 'tts-log', log: { ...log, at: Date.now() } }));
@@ -594,7 +618,7 @@ goals.on('complete', (g) => {
 });
 
 function shutdown() {
-  session.flush(); monthly.flush(); spotify.flush(); videos.flush();
+  session.flush(); monthly.flush(); hall.flush(); spotify.flush(); videos.flush();
   try { goals.store.save(); } catch { /* sem disco */ }
   live.disconnect().finally(() => process.exit(0));
   setTimeout(() => process.exit(0), 1500);

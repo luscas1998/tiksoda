@@ -39,6 +39,7 @@
   @keyframes entra { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: none; } }
   @keyframes sai { to { opacity: 0; transform: translateX(-20px); } }
 </style>
+<script src="/shared/cliques.js"></script>
 </head>
 <body>
 <script type="module">
@@ -48,7 +49,7 @@
   const params = new URLSearchParams(location.search);
   const MAX = Number(params.get('max')) || 8;
   const TEMPO = (Number(params.get('tempo')) || 0) * 1000; // 0 = não some
-  const TIPOS = new Set((params.get('tipos') || 'gift,follow,share,sub').split(','));
+  const TIPOS = new Set((params.get('tipos') || 'gift,follow,sub').split(','));
 
   function add(ev) {
     if (!TIPOS.has(ev.type) || ev.streaking) return;

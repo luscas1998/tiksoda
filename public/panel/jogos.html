@@ -49,13 +49,14 @@
         <span class="label">Quando</span>
         <select id="trigger" aria-label="Quando">
           <option value="gift">Receber um presente</option>
+          <option value="any">Qualquer presente</option>
           <option value="coins">Qualquer presente a partir de…</option>
           <option value="likes">A cada tantos likes</option>
           <option value="follow">Alguém seguir</option>
           <option value="share">Alguém compartilhar</option>
           <option value="chat">Alguém escrever no chat</option>
         </select>
-        <p class="dica">Presente com ação própria não conta na faixa de moedas. Entre as faixas, vale a mais alta. No chat, cada pessoa pode usar um comando a cada 30 segundos.</p>
+        <p class="dica"><b>Qualquer presente</b> acontece sempre, junto com a ação própria do presente. Presente com ação própria não conta na faixa de moedas. Entre as faixas, vale a mais alta. No chat, cada pessoa pode usar um comando a cada 30 segundos.</p>
       </div>
       <details class="pick" data-for="gift" id="pick">
         <summary><span class="chosen-gift" id="gift-chosen">Escolher presente</span></summary>
@@ -65,7 +66,7 @@
       <div class="row" data-for="coins"><input id="coins" type="number" min="1" value="10" aria-label="Moedas"><span>moedas</span></div>
       <div class="row" data-for="likes"><input id="likes" type="number" min="1" value="100" aria-label="Likes"><span>likes</span></div>
       <input data-for="chat" id="word" maxlength="40" placeholder="!zumbi" aria-label="Palavra do chat">
-      <label class="check" data-for="gift coins"><input type="checkbox" id="each" checked> Multiplicar pelo combo</label>
+      <label class="check" data-for="gift any coins"><input type="checkbox" id="each" checked> Multiplicar pelo combo</label>
 
       <div class="field" data-view="interativo">
         <span class="label">No jogo</span>

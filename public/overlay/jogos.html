@@ -21,6 +21,7 @@
   li.on small { color: var(--ov-gold); font-weight: 800; }
   @keyframes pulo { 40% { transform: scale(1.05); } }
 </style>
+<script src="/shared/cliques.js"></script>
 </head>
 <body>
 <h1></h1><ul></ul>
@@ -33,8 +34,8 @@
   const PREVIA = params.get('previa') === '1';
   document.body.style.setProperty('--esc', Math.min(300, Math.max(40, Number(params.get('tamanho')) || 100)) / 100);
   document.querySelector('h1').textContent = params.get('titulo') || '';
-  const WHEN = { likes: '❤️', follow: '💗', share: '🔁', chat: '💬', coins: '🪙', gift: '🎁' };
-  const when = (t) => ({ gift: () => t.giftName, coins: () => `${formatNumber(t.min)}+ moedas`, likes: () => `${formatNumber(t.amount)} likes`, follow: () => 'Seguir', share: () => 'Compartilhar', chat: () => `Escreva ${t.word}` }[t.type]());
+  const WHEN = { likes: '❤️', follow: '💗', share: '🔁', chat: '💬', coins: '🪙', gift: '🎁', any: '🎁' };
+  const when = (t) => ({ gift: () => t.giftName, any: () => 'Qualquer presente', coins: () => `${formatNumber(t.min)}+ moedas`, likes: () => `${formatNumber(t.amount)} likes`, follow: () => 'Seguir', share: () => 'Compartilhar', chat: () => `Escreva ${t.word}` }[t.type]());
   let gifts = [], rules = [], shown = '';
   const ul = document.querySelector('ul');
   const EXEMPLO = [

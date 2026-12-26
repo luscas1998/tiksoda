@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TikSoda · Hall da fama</title>
+<link rel="stylesheet" href="/shared/temas.css">
+<script src="/shared/tema.js"></script>
+<script src="/shared/cliques.js"></script>
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  body { font-family: var(--ov-font); color: var(--ov-text); font-size: calc(16px * var(--esc, 1)); padding: .8em; box-sizing: border-box; }
+  .box { background: var(--ov-bg); border: var(--ov-border-w) solid var(--ov-border); border-radius: var(--ov-radius); box-shadow: var(--ov-shadow); padding: 1em; text-shadow: var(--ov-text-shadow); }
+  .sem-fundo .box { background: transparent; border: 0; box-shadow: none; padding: 0; }
+  h1 { margin: 0 0 .7em; font-size: 1.35em; text-align: center; }
+  h1:empty { display: none; }
+  .foto { border-radius: 50%; background: #444; display: grid; place-items: center; font-weight: 800; color: #fff; overflow: hidden; position: relative; flex: none; }
+  .foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .nome { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 800; }
+  .oque { display: flex; align-items: center; gap: .4em; color: var(--ov-gold); font-weight: 700; }
+  .oque img { object-fit: contain; }
+  /* Primeiro lugar em destaque */
+  .rei { display: grid; justify-items: center; gap: .35em; text-align: center; padding: 1.5em .5em .9em; border-radius: calc(var(--ov-radius) * .7); background: radial-gradient(circle at 50% 30%, rgba(255, 210, 63, .3), var(--ov-item) 70%); box-shadow: inset 0 0 0 2px rgba(255, 210, 63, .55); }
+  .rei .moldura { position: relative; }
+  .rei .moldura::before { content: "👑"; position: absolute; z-index: 1; top: -.78em; left: 50%; transform: translateX(-50%); font-size: 2em; text-shadow: none; animation: coroa 1.6s ease-in-out infinite alternate; }
+  .rei .foto { width: 6.2em; height: 6.2em; box-shadow: 0 0 0 3px var(--ov-gold), 0 0 22px rgba(255, 210, 63, .7); }
+  .rei .foto span { font-size: 2.6em; }
+  .rei .nome { font-size: 1.4em; max-width: 100%; }
+  .rei .oque { font-size: 1.15em; }
+  .rei .oque img { width: 2.6em; height: 2.6em; animation: flutua 2s ease-in-out infinite alternate; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: .6em; margin-top: .4em; padding: .4em .7em; border-radius: calc(var(--ov-radius) * .7); background: var(--ov-item); }
+  li .pos { width: 1.3em; text-align: center; font-weight: 800; flex: none; }
+  li:nth-child(1) .pos { color: #d6dbe4; }
+  li:nth-child(2) .pos { color: #e3a46f; }
+  li .foto { width: 2.2em; height: 2.2em; }
+  li .nome { flex: 1; min-width: 0; }
+  li .oque { flex: none; max-width: 48%; min-width: 0; }
+  li .oque img { width: 1.8em; height: 1.8em; flex: none; }
+  li .oque span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  li .duas { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
+  li .duas small { color: var(--ov-gold); font-weight: 700; font-size: .85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vazio { text-align: center; padding: 1em .4em; font-weight: 600; }
+  .novo { animation: novo .8s ease-out; }
+  @keyframes coroa { from { transform: translateX(-50%) rotate(-8deg); } to { transform: translateX(-50%) rotate(8deg); } }
+  @keyframes flutua { from { transform: translateY(2px); } to { transform: translateY(-4px); } }
+  @keyframes novo { 30% { filter: brightness(1.6); transform: scale(1.03); } }
+</style>
+</head>
+<body>
+<div class="box"><h1></h1><div id="lista"></div></div>
+<script type="module">
+  import { connectLive, escapeHtml, initials } from '/shared/live-client.js';
+  // Três links: /overlay/hall-presentes · /overlay/hall-inscritos · /overlay/hall-heartme
+  // Opções: ?top=5 · ?titulo=Meu hall (0 tira) · ?fundo=0 · ?tamanho=120 (%) · ?tema=neon
+  const params = new URLSearchParams(location.search);
+  const qual = location.pathname.split('hall-')[1] || 'presentes';
+  const PREVIA = params.get('previa') === '1';
+  const TOP = Math.min(20, Math.max(1, Number(params.get('top')) || 5));
+  const TIPOS = {
+    presentes: { titulo: '🏆 Hall da fama', vazio: 'Mande um presente e entre pro hall da fama!' },
+    inscritos: { titulo: '⭐ Hall dos inscritos', vazio: 'Faça a inscrição e entre pro hall da fama!' },
+    heartme: { titulo: '💗 Top Heart Me', vazio: 'Mande um Heart Me e apareça aqui!' },
+  };
+  const tipo = TIPOS[qual] || TIPOS.presentes;
+  document.body.style.setProperty('--esc', Math.min(300, Math.max(40, Number(params.get('tamanho')) || 100)) / 100);
+  if (params.get('fundo') === '0') document.body.classList.add('sem-fundo');
+  const titulo = params.get('titulo');
+  document.querySelector('h1').textContent = titulo === '0' ? '' : titulo || tipo.titulo;
+
+  let heart = '';
+  const demo = ['Maria 🌸', 'João Gamer', 'Ana B.', 'Pedrinho', 'Carla ✨'].map((nickname, i) => ({ nickname, giftName: ['Leão', 'Universo', 'Chapéu', 'Rosquinha', 'Rosa'][i], giftImage: '', count: [3, 1, 12, 8, 40][i], months: 9 - i * 2 }));
+  const foto = (p) => `<div class="foto"><span>${escapeHtml(initials(p.nickname))}</span>${p.avatar ? `<img src="${escapeHtml(p.avatar)}" alt="">` : ''}</div>`;
+  const oque = (p) => {
+    if (qual === 'inscritos') return `<div class="oque"><span>⭐ ${p.months} ${p.months === 1 ? 'mês' : 'meses'}</span></div>`;
+    const img = qual === 'heartme' ? heart : p.giftImage;
+    return `<div class="oque">${img ? `<img src="${escapeHtml(img)}" alt="">` : `<span>${qual === 'heartme' ? '💗' : '🎁'}</span>`}<span>${qual === 'heartme' ? `${p.count}x` : `${p.count}x ${escapeHtml(p.giftName)}`}</span></div>`;
+  };
+  // Nome de presente é comprido: na lista vai embaixo do nome da pessoa.
+  const linha = (p) => (qual === 'presentes'
+    ? `<div class="duas"><span class="nome">${escapeHtml(p.nickname)}</span><small>${p.count}x ${escapeHtml(p.giftName)}</small></div><div class="oque">${p.giftImage ? `<img src="${escapeHtml(p.giftImage)}" alt="">` : '🎁'}</div>`
+    : `<span class="nome">${escapeHtml(p.nickname)}</span>${oque(p)}`);
+  let antes = null, ultimo = null;
+  function render(hall) {
+    ultimo = hall;
+    let l = (hall?.[qual] || []).slice(0, TOP);
+    if (!l.length && PREVIA) l = demo.slice(0, TOP);
+    const [rei, ...resto] = l;
+    const html = !rei ? `<div class="vazio">${tipo.vazio}</div>`
+      : `<div class="rei"><div class="moldura">${foto(rei)}</div><div class="nome">${escapeHtml(rei.nickname)}</div>${oque(rei)}</div><ol>${resto.map((p, i) => `<li><span class="pos">${i + 2}</span>${foto(p)}${linha(p)}</li>`).join('')}</ol>`;
+    if (html === antes) return;
+    const lista = document.getElementById('lista');
+    lista.innerHTML = html;
+    // Foto que não abre mais: fica a inicial do nome.
+    lista.querySelectorAll('.foto img').forEach((i) => { i.onerror = () => i.remove(); });
+    if (antes !== null) { lista.classList.remove('novo'); void lista.offsetWidth; lista.classList.add('novo'); }
+    antes = html;
+  }
+  connectLive({ onHello: ({ hall }) => render(hall), onHall: render });
+  if (qual === 'heartme') fetch('/api/gifts').then((r) => r.json()).then((g) => { heart = g.find((x) => x.id === '7934')?.image || ''; if (ultimo) render(ultimo); }).catch(() => {});
+</script>
+</body>
+</html>

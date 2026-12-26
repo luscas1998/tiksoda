@@ -25,6 +25,19 @@ function run(tool, args, env = {}) {
   execFileSync(process.execPath, [script, ...args], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, ...env } });
 }
 
+// O leitor de WebP procura o arquivo .wasm ao lado dele; no .exe ele vai dentro do próprio código.
+const webpInside = {
+  name: 'webp-dentro',
+  setup(b) {
+    b.onLoad({ filter: /@cwasm[\\/]webp[\\/]index\.js$/ }, ({ path: file }) => {
+      const read = "fs.readFileSync(path.join(__dirname, 'webp.wasm'))";
+      const code = readFileSync(file, 'utf8');
+      if (!code.includes(read)) throw new Error('@cwasm/webp mudou: ajuste o build-exe.');
+      return { contents: code.replace(read, `Buffer.from('${readFileSync(path.join(path.dirname(file), 'webp.wasm')).toString('base64')}', 'base64')`) };
+    });
+  },
+};
+
 mkdirSync(BUILD, { recursive: true });
 mkdirSync(DIST, { recursive: true });
 
@@ -34,7 +47,7 @@ await build({
   outfile: path.join(BUILD, 'tiksoda.cjs'),
   define: { 'import.meta.url': '__tiksoda_url' },
   banner: { js: "var __tiksoda_url = require('url').pathToFileURL(__filename).href;" },
-  logLevel: 'warning',
+  logLevel: 'warning', plugins: [webpInside],
 });
 
 console.log('2/4 Baixando o Node base…');

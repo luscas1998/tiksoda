@@ -190,7 +190,10 @@ O mod procura o TikSoda neste PC; nenhuma porta é aberta no jogo. As ações sa
 A aba abre na lista de jogos. Em **Minecraft** há dois modos, cada um com suas ações, e só um fica ativo por vez:
 
 - **Minecraft Interativo:** você joga no seu mundo e os presentes mandam monstros, itens, efeitos e o que mais quiser.
+  - **Foto de perfil em pixel art:** a foto de quem mandou vira um círculo de blocos em pé no mundo, com o nome embaixo. Marque o local e o tamanho (32, 48 ou 64 blocos) dentro do jogo, tecla **B**. A foto nova substitui a anterior; **Apagar foto** (no painel ou na tecla B) devolve o que estava no lugar.
 - **Minecraft TNT:** dentro do Minecraft, tecla **B** (ou `/caixa`). Crie a caixa, encha de blocos e aguente a contagem enquanto o público solta TNT. Contagem, vitórias e quem mais quebrou aparecem no próprio jogo. O terreno que estava ali volta quando você apaga a caixa. No painel, **Ações prontas** cria um conjunto de presentes.
+
+**Chat do TikTok no jogo:** comentários, quem seguiu, quem se inscreveu e presentes (com a quantidade) aparecem no chat do Minecraft, em qualquer modo. Escolha o que mostrar em Jogos → Minecraft.
 
 O código do mod fica em `mod-minecraft/`. Para montar (Java 21): `gradlew build`.
 

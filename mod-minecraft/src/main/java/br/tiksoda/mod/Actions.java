@@ -79,6 +79,7 @@ final class Actions {
         o.addProperty("filled", box.filled());
         o.addProperty("total", box.total());
         o.addProperty("wins", box.wins());
+        o.add("photo", Photo.of(server).state());
         o.addProperty("peaceful", server.getWorldData().getDifficulty() == Difficulty.PEACEFUL);
         return o;
     }
@@ -122,6 +123,7 @@ final class Actions {
             case "fogos" -> { for (int i = 0; i < Math.min(count, 15); i++) firework(level, p); yield null; }
             case "efeito" -> effect(p, a);
             case "caixa" -> Box.of(server).act(server, p, str(a, "value"), count, who);
+            case "foto" -> Photo.of(server).show(server, msg.getAsJsonObject("art"), clean(str(msg, "who"), 24), clean(str(msg, "reason"), 32));
             case "cura" -> { heal(p); yield null; }
             case "tempo" -> time(server, str(a, "value"));
             case "comando" -> command(server, p, str(msg, "command"));
@@ -268,11 +270,12 @@ final class Actions {
 
     // ---------- ajudas ----------
     private static double spread(ServerLevel level, double r) { return (level.random.nextDouble() * 2 - 1) * r; }
-    private static String str(JsonObject o, String key) { return o.has(key) && o.get(key).isJsonPrimitive() ? o.get(key).getAsString() : ""; }
-    private static int num(JsonObject o, String key, int def) { return o.has(key) && o.get(key).isJsonPrimitive() ? o.get(key).getAsInt() : def; }
+    static String str(JsonObject o, String key) { return o.has(key) && o.get(key).isJsonPrimitive() ? o.get(key).getAsString() : ""; }
+    static int num(JsonObject o, String key, int def) { return o.has(key) && o.get(key).isJsonPrimitive() ? o.get(key).getAsInt() : def; }
     /** Nome vindo da live: sem códigos de cor nem quebras, e curto. */
-    private static String clean(String s) {
+    private static String clean(String s) { return clean(s, 60); }
+    static String clean(String s, int max) {
         String t = s.replaceAll("[§\\p{Cntrl}]", "").strip();
-        return t.length() > 60 ? t.substring(0, 60) : t;
+        return t.length() > max ? t.substring(0, max) : t;
     }
 }

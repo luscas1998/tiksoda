@@ -464,6 +464,7 @@ app.get('/api/jogos/lista', (_req, res) => {
 app.put('/api/jogos/config', goalRoute((req) => games.configure(req.body || {})));
 app.post('/api/jogos/modo', goalRoute((req) => games.setMode(req.body?.modo)));
 app.post('/api/jogos/limpar-monstros', goalRoute(() => games.clearMobs()));
+app.post('/api/jogos/apagar-foto', goalRoute(() => games.erasePhoto()));
 app.post('/api/jogos/limpar-fila', goalRoute(() => games.clearQueue()));
 app.post('/api/jogos/acoes', goalRoute((req) => games.create(req.body)));
 app.put('/api/jogos/acoes/:id', goalRoute((req) => games.update(req.params.id, req.body)));
@@ -535,6 +536,7 @@ function publish(event) {
     broadcast({ kind: 'play', play });
   }
   games.handle(event, likesBefore, session.data.totals.likes);
+  games.say(event);
   for (const play of members.handle(event)) broadcast({ kind: 'member', play });
   // Durante um combo o presente chega várias vezes; guarda só o final no histórico.
   if (!event.streaking && event.type !== 'like' && event.type !== 'member') {

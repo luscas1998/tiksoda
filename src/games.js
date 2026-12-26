@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { JsonStore } from './store.js';
 import { plain } from './commands.js';
+import { photoArt, SIZES } from './photo.js';
 
 // Aba Jogos: "quando acontecer X na live, fazer Y no Minecraft".
 // O mod do TikSoda se conecta aqui (ws /jogo) e recebe uma ação de cada vez.
@@ -14,12 +15,13 @@ import { plain } from './commands.js';
 //           { type: 'chat', word }                     comentário igual à palavra ou começando com ela
 // Ações:    mob/item { id, name } · efeito { id, name, seconds, level } · tnt · raio · fogos · cura
 //           caixa { value, count }                     jogo da caixa (ver BOX)
+//           foto                                       foto de perfil em pixel art, no local marcado no jogo
 //           tempo { value } · comando { command }      ({nome} vira o @ de quem mandou)
-export const ACTIONS = ['mob', 'item', 'efeito', 'tnt', 'raio', 'fogos', 'cura', 'tempo', 'comando', 'caixa'];
+export const ACTIONS = ['mob', 'item', 'efeito', 'tnt', 'raio', 'fogos', 'cura', 'tempo', 'comando', 'caixa', 'foto'];
 // Dois modos do Minecraft, um ativo por vez. O modo de cada ação sai do tipo dela.
 export const MODES = { tnt: 'Minecraft TNT', interativo: 'Minecraft Interativo' };
 const modeOf = (rule) => (rule.action.type === 'caixa' ? 'tnt' : 'interativo');
-export const MOD_VERSION = '1.3.0'; // versão do mod que acompanha o app
+export const MOD_VERSION = '1.4.0'; // versão do mod que acompanha o app
 // O jogo da caixa.
 const BOX = {
   tnt: { label: 'TNT na caixa', max: 100 }, tntforte: { label: 'TNT forte', max: 20 }, tntfraca: { label: 'TNT fraca', max: 100 }, tntfalsa: { label: 'TNT falsa', max: 100 },
@@ -34,9 +36,13 @@ const QUEUE_MAX = 100;
 const USER_WAIT = 30_000; // tempo entre dois comandos de chat da mesma pessoa
 const ANSWER_MS = 10_000;
 const LOG_MAX = 40;
+// O que aparece no chat do Minecraft. Comentário tem limite de ritmo; presente, follow e inscrição passam sempre.
+const SAY = ['chat', 'follow', 'sub', 'gift'];
+const SAY_PER_SECOND = 4;
+const SAY_BURST = 8;
 
 // Ritmo e aviso são de cada modo; os do TNT levam o prefixo "tnt".
-const DEFAULTS = { interval: 1.5, maxMobs: 25, life: 5, protect: true, show: 'chat' };
+const DEFAULTS = { interval: 1.5, maxMobs: 25, life: 5, protect: true, show: 'chat', photoSeconds: 10 };
 const int = (v, min, max, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
 const text = (v, max) => String(v ?? '').trim().slice(0, max);
 const ID = /^[a-z0-9_.-]+:[a-z0-9_./-]+$/;
@@ -58,6 +64,9 @@ export class Games extends EventEmitter {
     this.busy = null;
     this.nextAt = 0;
     this.chatAt = new Map();
+    this.photoUntil = 0;
+    this.sayLeft = SAY_BURST;
+    this.sayAt = 0;
   }
 
   // ---------- regras ----------
@@ -84,6 +93,8 @@ export class Games extends EventEmitter {
       interval: pace(v.interval), tntInterval: pace(v.tntInterval ?? v.interval),
       maxMobs: int(v.maxMobs, 1, 100, DEFAULTS.maxMobs),
       life: int(v.life, 0, 60, DEFAULTS.life),
+      photoSeconds: int(v.photoSeconds, 0, 600, DEFAULTS.photoSeconds),
+      say: Object.fromEntries(SAY.map((k) => [k, v.say?.[k] !== false])),
       protect: v.protect !== false,
       show: show(v.show), tntShow: show(v.tntShow ?? v.show),
     };
@@ -218,6 +229,10 @@ export class Games extends EventEmitter {
     if (!this.socket && Date.now() - this.lastSeen > 5 * 60_000) return;
     const a = rule.action;
     const count = maxOf(a) ? Math.min(maxOf(a), a.count * Math.max(1, times)) : 1;
+    if (a.type === 'foto') { // a mesma pessoa de novo: a foto dela já está na fila
+      const same = this.queue.find((q) => q.ruleId === rule.id && user?.username && q.user.username === user.username);
+      if (same) { same.reason = reason; this.changed(); return; }
+    }
     const paid = ['gift', 'any', 'coins'].includes(rule.trigger.type);
     if (this.queue.length >= QUEUE_MAX) {
       // Fila cheia: presente tira do fim da fila algo que não foi pago.
@@ -225,18 +240,19 @@ export class Games extends EventEmitter {
       if (i < 0) { this.note(false, user, reason, 'Fila cheia', modeOf(rule)); return; }
       this.queue.splice(i, 1);
     }
-    this.queue.push({ uid: randomUUID(), ruleId: rule.id, mode: modeOf(rule), user: { nickname: user?.nickname || '', username: user?.username || '' }, reason, action: a, count, paid, label: labelOf(rule, count) });
+    this.queue.push({ uid: randomUUID(), ruleId: rule.id, mode: modeOf(rule), user: { nickname: user?.nickname || '', username: user?.username || '' }, avatar: user?.avatar || '', reason, action: a, count, paid, label: labelOf(rule, count) });
     this.changed();
     this.pump();
   }
 
   // ---------- fila ----------
   runnable(q) {
+    if (q.action.type === 'foto') return Date.now() >= this.photoUntil; // cada foto fica um tempo mínimo
     if (q.action.type !== 'mob') return true;
     return (this.game?.mobs || 0) < this.config.maxMobs; // cheio de monstros: espera, e o resto passa na frente
   }
 
-  pump() {
+  async pump() {
     clearTimeout(this.timer);
     if (!this.queue.length || this.busy || this.mode !== 'ligado' || !this.socket || !this.game?.ready) return;
     const wait = this.nextAt - Date.now();
@@ -245,8 +261,15 @@ export class Games extends EventEmitter {
     if (i < 0) return; // o próximo aviso do jogo chama de novo
     const [q] = this.queue.splice(i, 1);
     this.busy = q;
+    let art;
+    if (q.action.type === 'foto') {
+      this.changed();
+      const size = this.game.photo?.size;
+      art = await photoArt({ ...q.user, avatar: q.avatar }, SIZES.includes(size) ? size : 48);
+      if (this.busy !== q) return; // a conexão caiu enquanto a foto baixava
+    }
     this.send({
-      t: 'do', id: q.uid, action: q.action, count: q.count, who: q.user.nickname || q.user.username, reason: q.reason, label: q.label,
+      t: 'do', id: q.uid, action: q.action, ...(art ? { art } : {}), count: q.count, who: q.user.nickname || q.user.username, reason: q.reason, label: q.label,
       maxMobs: this.config.maxMobs, life: this.config.life * 60, show: q.mode === 'tnt' ? this.config.tntShow : this.config.show,
       ...(q.action.type === 'comando' ? { command: q.action.command.replaceAll('{nome}', safeName(q.user)) } : {}),
     });
@@ -265,6 +288,7 @@ export class Games extends EventEmitter {
     } else {
       this.nextAt = Date.now() + (q.mode === 'tnt' ? this.config.tntInterval : this.config.interval) * 1000;
       this.note(!!ok, q.user, q.reason, ok ? q.label : text(msg, 200) || 'Não funcionou.', q.mode);
+      if (ok && q.action.type === 'foto') this.photoUntil = Date.now() + this.config.photoSeconds * 1000;
       if (ok) this.emit('done', { ruleId: q.ruleId, user: q.user, label: q.label });
     }
     this.changed();
@@ -288,6 +312,26 @@ export class Games extends EventEmitter {
   clearMobs() {
     if (!this.socket) throw new Error('O Minecraft não está conectado.');
     this.send({ t: 'clear' });
+  }
+
+  erasePhoto() {
+    if (!this.socket) throw new Error('O Minecraft não está conectado.');
+    this.photoUntil = 0;
+    this.send({ t: 'erase' });
+  }
+
+  // ---------- chat do TikTok dentro do jogo ----------
+  say(ev) {
+    if (!this.socket || !this.config.say[ev.type] || ev.streaking) return;
+    if (ev.type === 'chat') {
+      const now = Date.now();
+      this.sayLeft = Math.min(SAY_BURST, this.sayLeft + (now - this.sayAt) / 1000 * SAY_PER_SECOND);
+      this.sayAt = now;
+      if (this.sayLeft < 1) return;
+      this.sayLeft--;
+    }
+    const n = ev.type === 'gift' ? ev.repeatCount : ev.type === 'sub' ? ev.months : 0;
+    this.send({ t: 'say', kind: ev.type, who: text(ev.user?.nickname || ev.user?.username || 'Alguém', 40), text: text(ev.type === 'gift' ? ev.giftName : ev.comment, 200), n: n || 0 });
   }
 
   clearQueue() { this.queue = []; this.changed(); }
@@ -329,7 +373,7 @@ export class Games extends EventEmitter {
         this.emit('lists');
       }
     } else if (m?.t === 'state') {
-      const game = { world: !!m.world, ready: !!m.ready, why: text(m.why, 20), player: text(m.player, 40), mobs: int(m.mobs, 0, 1e6, 0), peaceful: !!m.peaceful, box: !!m.box, filled: int(m.filled, 0, 1e6, 0), total: int(m.total, 0, 1e6, 0), wins: int(m.wins, 0, 1e6, 0) };
+      const game = { world: !!m.world, ready: !!m.ready, why: text(m.why, 20), player: text(m.player, 40), mobs: int(m.mobs, 0, 1e6, 0), peaceful: !!m.peaceful, box: !!m.box, filled: int(m.filled, 0, 1e6, 0), total: int(m.total, 0, 1e6, 0), wins: int(m.wins, 0, 1e6, 0), photo: { place: !!m.photo?.place, on: !!m.photo?.on, size: int(m.photo?.size, 0, 256, 0) } };
       const same = JSON.stringify(game) === JSON.stringify(this.game);
       this.game = game;
       if (!same) this.changed();
@@ -362,6 +406,7 @@ export function labelOf(rule, count = rule.action.count) {
     case 'raio': return `${x}Raio`;
     case 'fogos': return `${x}Fogos`;
     case 'caixa': return BOX[a.value].seconds ? `${BOX[a.value].label} por ${count}s` : x + BOX[a.value].label;
+    case 'foto': return 'Foto em pixel art';
     case 'cura': return 'Cura completa';
     case 'tempo': return TIMES[a.value];
     default: return 'Surpresa';

@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.151'
 }
 
-version = '1.3.0'
+version = '1.4.0'
 group = 'br.tiksoda'
 base { archivesName = 'tiksoda-neoforge-1.21.1' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)

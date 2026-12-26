@@ -32,6 +32,7 @@
       <button type="button" id="toggle" data-dica="Pausado, as ações esperam na fila."></button>
       <button type="button" class="danger" id="stop" data-dica="Esvazia a fila, tira os monstros da live do mundo e ignora novas ações até você continuar.">■ Parar tudo</button>
       <button type="button" class="secondary" id="clear-mobs" data-view="interativo">Tirar monstros</button>
+      <button type="button" class="secondary" id="erase-photo" data-view="interativo" data-dica="Tira a foto em pixel art do mundo e devolve o que estava no lugar.">Apagar foto</button>
       <button type="button" class="secondary" id="clear-queue">Limpar fila</button>
     </div>
   </section>
@@ -40,6 +41,17 @@
     <article class="card jogo" data-mode="tnt"><a class="capa vermelha" href="#tnt" tabindex="-1" aria-hidden="true">🧨</a><span class="info"><b data-dica="Encha a caixa de blocos enquanto o público solta TNT. Aguente a contagem pra vencer. Dentro do jogo: tecla B.">Minecraft TNT</b><small></small></span><button type="button" data-activate></button><a class="button secondary" href="#tnt">Configurar</a></article>
     <article class="card jogo" data-mode="interativo"><a class="capa roxa" href="#interativo" tabindex="-1" aria-hidden="true">🧟</a><span class="info"><b data-dica="Você joga no seu mundo e os presentes mandam monstros, itens, efeitos, raios e o que mais quiser.">Minecraft Interativo</b><small></small></span><button type="button" data-activate></button><a class="button secondary" href="#interativo">Configurar</a></article>
   </div>
+
+  <section class="card full" data-view="minecraft">
+    <h2>Chat do TikTok no jogo</h2>
+    <p class="dica">Aparece no chat do Minecraft, em qualquer modo. É só texto: ninguém consegue usar comandos do jogo por ali. Com muita gente comentando, só uma parte dos comentários aparece.</p>
+    <div class="row wrap" id="say">
+      <label class="check"><input type="checkbox" value="chat"> Comentários</label>
+      <label class="check"><input type="checkbox" value="follow"> Quem seguiu</label>
+      <label class="check"><input type="checkbox" value="sub"> Quem se inscreveu</label>
+      <label class="check"><input type="checkbox" value="gift"> Presentes</label>
+    </div>
+  </section>
 
   <div class="col" data-view="tnt interativo">
   <section class="card">
@@ -78,6 +90,7 @@
           <option value="tnt">TNT acesa</option>
           <option value="raio">Raio</option>
           <option value="fogos">Fogos de artifício</option>
+          <option value="foto">Foto de perfil em pixel art</option>
           <option value="cura">Vida e fome cheias</option>
           <option value="tempo">Muda a hora ou o clima</option>
           <option value="comando">Comando do Minecraft</option>
@@ -92,6 +105,7 @@
       <div class="row" data-act="mob item tnt raio fogos caixa"><input id="count" type="number" min="1" max="100" value="1" aria-label="Quantidade"><span id="unit">por vez</span></div>
       <div class="row wrap" data-act="efeito"><input id="seconds" type="number" min="1" max="600" value="15" aria-label="Segundos"><span>segundos, nível</span><input id="level" type="number" min="1" max="10" value="1" aria-label="Nível"></div>
       <select data-act="tempo" id="time" aria-label="Hora ou clima"><option value="noite">Anoitecer</option><option value="dia">Amanhecer</option><option value="tempestade">Tempestade</option><option value="chuva">Chuva</option><option value="sol">Tempo limpo</option></select>
+      <p class="hint" data-act="foto" data-dica="Dentro do jogo, tecla B: escolha o tamanho e marque o local. A foto nova substitui a anterior. Se aparecer algo impróprio, use Apagar foto.">Local: tecla B no jogo</p>
       <div class="field" data-act="comando"><span class="label">Comando</span><input id="command" maxlength="250" placeholder="give @s minecraft:cake"><p class="dica">Roda em você (@s), com o poder de um bloco de comando. {nome} vira o @ de quem mandou.</p></div>
 
       <label data-dica="Aparece no overlay e no jogo. Vazio, usa a própria ação.">Nome (opcional)<input id="name" maxlength="60" placeholder="Ex.: Invasão zumbi"></label>
@@ -108,6 +122,7 @@
       <div class="row"><input id="interval" type="number" min="0.2" max="30" step="0.1" aria-label="Intervalo"><span data-dica="Tempo entre uma ação e outra.">segundos entre ações</span></div>
       <div class="row" data-view="interativo"><input id="maxMobs" type="number" min="1" max="100" aria-label="Máximo de monstros"><span data-dica="Cheio, os próximos esperam na fila até sobrar lugar.">monstros da live ao mesmo tempo</span></div>
       <div class="row" data-view="interativo"><input id="life" type="number" min="0" max="60" aria-label="Minutos"><span data-dica="Depois desse tempo o monstro some sozinho. 0 = não some.">minutos até o monstro sumir</span></div>
+      <div class="row" data-view="interativo"><input id="photoSeconds" type="number" min="0" max="600" aria-label="Segundos da foto"><span data-dica="Tempo mínimo de cada foto em pixel art antes da próxima da fila. Sem outra na fila, ela continua lá.">segundos no mínimo pra cada foto</span></div>
       <label class="check" data-view="interativo" data-dica="Creeper, TNT e raio vindos da live não quebram nem queimam. O Wither e outros chefes ainda quebram blocos."><input type="checkbox" id="protect"> Proteger construções</label>
       <label>Aviso dentro do jogo<select id="show"><option value="chat">No chat</option><option value="titulo">Grande na tela</option><option value="nada">Sem aviso</option></select></label>
     </form>

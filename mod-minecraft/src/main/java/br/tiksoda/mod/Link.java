@@ -22,6 +22,8 @@ import java.util.concurrent.TimeUnit;
 
 /** Conexão com o TikSoda. Tenta de novo sozinha enquanto o app estiver fechado. */
 final class Link implements WebSocket.Listener {
+    /** Modo ativo no TikSoda: "tnt", "interativo" ou vazio. */
+    static volatile String mode = "";
     private final URI uri;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
     private final ScheduledExecutorService thread = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -115,9 +117,12 @@ final class Link implements WebSocket.Listener {
         switch (msg.get("t").getAsString()) {
             case "config" -> {
                 Actions.protectBlocks = !msg.has("protect") || msg.get("protect").getAsBoolean();
+                mode = Actions.str(msg, "mode");
                 Box.active = !msg.has("mode") || msg.get("mode").getAsString().equals("tnt");
             }
             case "clear" -> { if (server != null) server.execute(() -> { Actions.clear(server); sendState(); }); }
+            case "say" -> { if (server != null) server.execute(() -> LiveChat.say(server, msg)); }
+            case "erase" -> { if (server != null) server.execute(() -> { Photo.of(server).erase(server); sendState(); }); }
             case "do" -> {
                 if (server == null) { send(Actions.answer(msg, false, true, "Nenhum mundo aberto.")); return; }
                 server.execute(() -> {

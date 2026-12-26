@@ -1,6 +1,6 @@
 {
   "name": "tiksoda",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "App local para lives do TikTok: overlays, rankings e ações por presente.",
   "private": true,
   "type": "module",
@@ -16,7 +16,10 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@cwasm/webp": "0.1.5",
     "express": "4.21.2",
+    "jpeg-js": "0.4.4",
+    "pngjs": "7.0.0",
     "puppeteer-core": "23.11.1",
     "tiktok-live-connector": "2.5.0",
     "ws": "8.18.0"

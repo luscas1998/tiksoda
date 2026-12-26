@@ -10,6 +10,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
@@ -25,12 +27,16 @@ public class TikSodaClient {
         bus.addListener((RegisterGuiLayersEvent e) -> e.registerAbove(VanillaGuiLayers.TITLE, ResourceLocation.fromNamespaceAndPath(TikSodaMod.ID, "aviso"), TikSodaClient::notice));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
             Minecraft mc = Minecraft.getInstance();
+            PhotoPlacer.tick(mc);
             while (OPEN.consumeClick()) {
                 if (mc.screen != null || mc.getSingleplayerServer() == null || mc.player == null) continue;
-                if (Box.active || Box.view.exists()) mc.setScreen(new BoxScreen());
-                else mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal("Ative o Minecraft TNT na aba Jogos do TikSoda."), true);
+                if (Link.mode.equals("interativo")) mc.setScreen(new LiveScreen());
+                else if (Box.active || Box.view.exists()) mc.setScreen(new BoxScreen());
+                else mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal("Ative um modo do Minecraft na aba Jogos do TikSoda."), true);
             }
         });
+        NeoForge.EVENT_BUS.addListener((InputEvent.InteractionKeyMappingTriggered e) -> PhotoPlacer.click(e));
+        NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent e) -> PhotoPlacer.render(e));
     }
 
     /** Aviso da live: sempre a mesma fração da tela, seja qual for a escala da interface do jogo. */

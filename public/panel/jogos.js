@@ -9,7 +9,7 @@ const api = async (url, method = 'GET', body) => {
   return data;
 };
 const run = async (fn, ok) => { try { await fn(); if (ok) toast(ok); return true; } catch (err) { toast(err.message, 'err'); return false; } };
-const ICON = { mob: '🧟', item: '📦', efeito: '🧪', tnt: '🧨', raio: '⚡', fogos: '🎆', cura: '💖', tempo: '🌙', comando: '⌨️', caixa: '🧨' };
+const ICON = { mob: '🧟', item: '📦', efeito: '🧪', tnt: '🧨', raio: '⚡', fogos: '🎆', cura: '💖', tempo: '🌙', comando: '⌨️', caixa: '🧨', foto: '🖼️' };
 const WHEN = { likes: '❤️', follow: '💗', share: '🔁', chat: '💬', coins: '🪙', any: '🎁' };
 const WHY = { mundo: 'Entre num mundo', morto: 'Esperando você renascer', pausa: 'Jogo pausado', espectador: 'Saia do modo espectador' };
 const KIND = { mob: 'mobs', item: 'items', efeito: 'effects' };
@@ -55,14 +55,16 @@ function renderModes(s) {
 // Ritmo e aviso são de cada modo.
 const own = (k) => (view === 'tnt' ? `tnt${k[0].toUpperCase()}${k.slice(1)}` : k);
 function fillConfig() {
+  for (const el of $('say').querySelectorAll('input')) el.checked = st.config.say[el.value];
   if ($('config').contains(document.activeElement)) return;
   $('interval').value = st.config[own('interval')]; $('show').value = st.config[own('show')];
-  for (const k of ['maxMobs', 'life']) $(k).value = st.config[k];
+  for (const k of ['maxMobs', 'life', 'photoSeconds']) $(k).value = st.config[k];
   $('protect').checked = st.config.protect;
 }
 
 // ---------- estado ----------
 function details(s, g) {
+  if (s.config.active === 'interativo' && !g.photo.place && s.rules.some((r) => r.enabled && r.action.type === 'foto')) return '⚠️ Marque o local da foto no jogo (tecla B)';
   if (s.config.active === 'interativo') return g.peaceful ? '⚠️ Mundo no Pacífico: monstros não aparecem' : `${g.mobs} de ${s.config.maxMobs} monstros da live`;
   if (s.config.active === 'tnt') return g.box ? `Caixa ${Math.floor(g.filled * 100 / g.total)}% · ${plural(g.wins, 'vitória', 'vitórias')}` : 'Crie a caixa no jogo (tecla B)';
   return 'Nenhum modo ativo';
@@ -84,6 +86,7 @@ function render(s) {
   $('toggle').className = s.mode === 'ligado' ? 'secondary' : '';
   $('stop').disabled = s.mode === 'parado';
   $('clear-mobs').disabled = !g?.mobs;
+  $('erase-photo').disabled = !g?.photo.on;
   $('clear-queue').disabled = !s.queued;
   renderModes(s);
   const here = s.config.active === view;
@@ -139,11 +142,13 @@ const mode = (modo) => run(() => api('/api/jogos/modo', 'POST', { modo }));
 $('toggle').addEventListener('click', () => mode(st.mode === 'ligado' ? 'pausado' : 'ligado'));
 $('stop').addEventListener('click', () => mode('parado'));
 $('clear-mobs').addEventListener('click', () => run(() => api('/api/jogos/limpar-monstros', 'POST')));
+$('erase-photo').addEventListener('click', () => run(() => api('/api/jogos/apagar-foto', 'POST')));
+$('say').addEventListener('change', () => run(() => api('/api/jogos/config', 'PUT', { say: Object.fromEntries([...$('say').querySelectorAll('input')].map((el) => [el.value, el.checked])) }), 'Salvo.'));
 $('clear-queue').addEventListener('click', () => run(() => api('/api/jogos/limpar-fila', 'POST')));
 $('config').addEventListener('submit', (e) => e.preventDefault());
 $('config').addEventListener('change', () => run(() => api('/api/jogos/config', 'PUT', {
   [own('interval')]: $('interval').value, [own('show')]: $('show').value,
-  ...(view === 'interativo' ? { maxMobs: $('maxMobs').value, life: $('life').value, protect: $('protect').checked } : {}),
+  ...(view === 'interativo' ? { maxMobs: $('maxMobs').value, life: $('life').value, photoSeconds: $('photoSeconds').value, protect: $('protect').checked } : {}),
 }), 'Salvo.'));
 
 // ---------- presente ----------
@@ -177,6 +182,7 @@ function loadThings() {
 function sync() {
   document.querySelectorAll('[data-for]').forEach((el) => { el.hidden = !el.dataset.for.split(' ').includes($('trigger').value); });
   document.querySelectorAll('[data-act]').forEach((el) => { el.hidden = !el.dataset.act.split(' ').includes($('action').value); });
+  if ($('action').value === 'foto') $('each').parentElement.hidden = true; // uma foto só, seja qual for o combo
   const box = $('action').value === 'caixa' && $('box').value;
   $('unit').textContent = box === 'prisao' ? 'segundos' : 'por vez';
   if (['encher', 'esvaziar'].includes(box)) $('count').parentElement.hidden = true;

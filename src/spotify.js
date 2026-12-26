@@ -105,7 +105,7 @@ export class Spotify extends EventEmitter {
     this.redirectUri = `http://127.0.0.1:${port}/api/spotify/callback`;
     this.access = null;           // { token, expiresAt }
     this.pkce = null;             // { verifier, state }
-    this.account = null;          // { name, premium }
+    this.account = null;          // { name, premium: true | false | null (não informado) }
     this.now = null;              // o que está tocando
     this.saved = new JsonStore(dataDir, 'musica-fila.json', {});
     const fresh = Date.now() - (this.saved.data.at || 0) < RESTORE_MS;
@@ -333,7 +333,9 @@ export class Spotify extends EventEmitter {
   async loadAccount() {
     try {
       const me = await this.api('GET', '/me');
-      this.account = { name: me.display_name || me.id, premium: me.product === 'premium' };
+      // Desde fev/2026 o Spotify não informa mais o plano (product) pra todo app: null = não sei.
+      // Aí deixa pedir; se faltar Premium, o próprio Spotify recusa (PREMIUM_REQUIRED).
+      this.account = { name: me.display_name || me.id, premium: me.product ? me.product === 'premium' : null };
     } catch (err) {
       this.account = null;
       this.lastError = err.message;
@@ -570,7 +572,7 @@ export class Spotify extends EventEmitter {
     const user = ev?.user || null;
     const fail = (reason, track = null) => this.log({ ok: false, user, query, track, reason });
     if (user && list(c.ignoredUsers).includes(plain(user.username))) return fail('usuário ignorado');
-    if (this.account && !this.account.premium) return fail('precisa de Spotify Premium');
+    if (this.account?.premium === false) return fail('precisa de Spotify Premium');
     // Quem tem fura-fila guardado não passa por espera, limite nem "quem pode pedir".
     const paid = () => (!user ? NORMAL : this.superOn && this.wallet(user).supers > 0 ? PROTEGIDA : this.prioOn && this.wallet(user).credits > 0 ? PRIORIDADE : NORMAL);
     if (user && !paid()) {

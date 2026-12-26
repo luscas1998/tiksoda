@@ -3,7 +3,7 @@ loaderVersion="[1,)"
 license="All Rights Reserved"
 [[mods]]
 modId="tiksoda"
-version="1.0.0"
+version="1.2.0"
 displayName="TikSoda"
 description="Liga os presentes da live do TikTok ao seu mundo, pelo app TikSoda."
 [[dependencies.tiksoda]]

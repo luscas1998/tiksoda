@@ -160,3 +160,15 @@ test('fila e fura-filas sobrevivem ao fechar o app e zeram em live nova', async 
   b.resetForNewLive();
   assert.equal(b.pending.length, 0); assert.equal(b.wallet(pessoa('z')).credits, 0);
 });
+
+test('Spotify que não informa o plano não bloqueia pedidos; conta grátis informada bloqueia', async () => {
+  for (const [me, premium, entrou] of [[{ id: 'eu' }, null, 1], [{ id: 'eu', product: 'premium' }, true, 1], [{ id: 'eu', product: 'free' }, false, 0]]) {
+    const { s, say, fila } = montar();
+    const api = s.api;
+    s.api = async (m, url, o) => (url === '/me' ? me : api(m, url, o));
+    await s.loadAccount(); await s.poll();
+    assert.equal(s.account.premium, premium);
+    await say('ana', '!musica A');
+    assert.equal(fila().length, entrou);
+  }
+});

@@ -186,7 +186,7 @@ function render(m) {
   $('conn-off').hidden = m.connected;
   if (m.connected) {
     $('acc-name').textContent = m.account ? `Conectado como ${m.account.name}` : 'Conectado';
-    $('acc-plan').textContent = m.account ? (m.account.premium ? 'Spotify Premium' : 'Conta sem Premium: pedir e pular não vão funcionar') : '';
+    $('acc-plan').textContent = { true: 'Spotify Premium', false: 'Conta sem Premium: pedir e pular não vão funcionar' }[m.account?.premium] || '';
   }
   const err = m.needsReconnect
     ? 'O login precisa ser refeito pra liberar os pedidos: clique em Desconectar e depois em Conectar Spotify.'

@@ -166,6 +166,11 @@ Liga a live ao **Minecraft Java 1.21.1 com NeoForge**: cada presente, meta de li
 
 O mod procura o TikSoda neste PC; nenhuma porta é aberta no jogo. As ações saem uma por vez, esperam se você morrer ou pausar, e **Parar tudo** limpa a fila e os monstros da live. Por padrão, creeper e TNT vindos da live não quebram blocos; o Wither e outros chefes quebram. Use uma cópia do mundo.
 
+A aba abre na lista de jogos. Em **Minecraft** há dois modos, cada um com suas ações, e só um fica ativo por vez:
+
+- **Minecraft Interativo:** você joga no seu mundo e os presentes mandam monstros, itens, efeitos e o que mais quiser.
+- **Minecraft TNT:** dentro do Minecraft, tecla **B** (ou `/caixa`). Crie a caixa, encha de blocos e aguente a contagem enquanto o público solta TNT. Contagem, vitórias e quem mais quebrou aparecem no próprio jogo. O terreno que estava ali volta quando você apaga a caixa. No painel, **Ações prontas** cria um conjunto de presentes.
+
 O código do mod fica em `mod-minecraft/`. Para montar (Java 21): `gradlew build`.
 
 ## Leilão (aba Leilão do painel)

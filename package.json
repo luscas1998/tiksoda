@@ -1,6 +1,6 @@
 {
   "name": "tiksoda",
-  "version": "0.11.0",
+  "version": "0.13.1",
   "description": "App local para lives do TikTok: overlays, rankings e ações por presente.",
   "private": true,
   "type": "module",

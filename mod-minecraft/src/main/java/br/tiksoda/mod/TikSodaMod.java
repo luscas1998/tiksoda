@@ -5,9 +5,12 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
 /**
@@ -17,7 +20,7 @@ import org.slf4j.Logger;
 @Mod(TikSodaMod.ID)
 public class TikSodaMod {
     public static final String ID = "tiksoda";
-    public static final String VERSION = "1.0.0";
+    public static final String VERSION = "1.2.0";
     public static final Logger LOG = LogUtils.getLogger();
 
     private static volatile MinecraftServer server;
@@ -33,8 +36,16 @@ public class TikSodaMod {
             server = null;
             if (link != null) link.send(noWorld());
         });
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> Box.of(e.getServer()).stopThings(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> Box.of(e.getServer()).tick(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> BoxCommand.register(e.getDispatcher()));
+        NeoForge.EVENT_BUS.addListener((BlockEvent.BreakEvent e) -> {
+            if (e.getPlayer().getServer() != null && Box.of(e.getPlayer().getServer()).guards(e.getPlayer().level(), e.getPos())) e.setCanceled(true);
+        });
         // Creeper e TNT vindos da live não quebram blocos (dá pra desligar no TikSoda).
         NeoForge.EVENT_BUS.addListener((ExplosionEvent.Detonate e) -> {
+            var server = e.getLevel().getServer();
+            if (server != null && Box.of(server).onExplosion(e)) return;
             var source = e.getExplosion().getDirectSourceEntity();
             if (Actions.protectBlocks && source != null && Actions.isOurs(source)) e.getAffectedBlocks().clear();
         });

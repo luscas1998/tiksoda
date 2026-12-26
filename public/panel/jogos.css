@@ -1,0 +1,22 @@
+/* Vitrine da aba Jogos: jogos e modos */
+main.jogos > section:first-child { grid-row: auto; }
+.trilha { display: flex; gap: 8px; align-items: center; font-weight: 600; color: var(--muted); }
+.trilha:empty { display: none; }
+.trilha a { color: var(--muted); text-decoration: none; }
+.trilha a:hover { color: var(--text); }
+.trilha b { color: var(--text); }
+.vitrine { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
+.jogo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 0 0 16px; overflow: hidden; color: var(--text); text-decoration: none; transition: border-color .15s, transform .15s; }
+a.jogo:hover { border-color: var(--line-2); transform: translateY(-2px); }
+.jogo.ativo { border-color: var(--ok); }
+.capa { flex: 0 0 100%; height: 130px; display: grid; place-items: center; font-size: 58px; text-decoration: none; }
+.capa.verde { background: linear-gradient(135deg, #1d6b3a, #59b053); }
+.capa.vermelha { background: linear-gradient(135deg, #7a1525, #ff5a3d); }
+.capa.roxa { background: linear-gradient(135deg, #2b2370, #8b5cf6); }
+.jogo .info { flex: 1 1 100%; padding: 0 16px; display: grid; gap: 2px; }
+.jogo .info b { font-size: 16px; justify-self: start; }
+.jogo .info small { color: var(--muted); }
+.jogo > .tag { margin-left: 16px; }
+.jogo > button { margin-left: 16px; }
+.tag.on { color: var(--ok); border-color: var(--ok); }
+main.jogos [hidden] { display: none !important; }

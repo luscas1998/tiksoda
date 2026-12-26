@@ -10,6 +10,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -37,7 +38,7 @@ import java.util.List;
 
 /** O que cada presente faz no mundo. Tudo aqui roda na thread do servidor do jogo. */
 final class Actions {
-    private static final String TAG = "tiksoda";
+    static final String TAG = "tiksoda";
     private static final String END = "tiksodaFim";
     static volatile boolean protectBlocks = true;
 
@@ -73,6 +74,11 @@ final class Actions {
         o.addProperty("why", why);
         o.addProperty("player", p == null ? "" : p.getGameProfile().getName());
         o.addProperty("mobs", ours(server).size());
+        Box box = Box.of(server);
+        o.addProperty("box", box.exists());
+        o.addProperty("filled", box.filled());
+        o.addProperty("total", box.total());
+        o.addProperty("wins", box.wins());
         o.addProperty("peaceful", server.getWorldData().getDifficulty() == Difficulty.PEACEFUL);
         return o;
     }
@@ -85,6 +91,7 @@ final class Actions {
     }
 
     static void clear(MinecraftServer server) {
+        Box.of(server).stopThings(server);
         List<Entity> all = new ArrayList<>();
         for (ServerLevel level : server.getAllLevels())
             for (Entity e : level.getAllEntities()) if (isOurs(e)) all.add(e);
@@ -114,6 +121,7 @@ final class Actions {
             case "raio" -> { for (int i = 0; i < Math.min(count, 10); i++) lightning(level, p); yield null; }
             case "fogos" -> { for (int i = 0; i < Math.min(count, 15); i++) firework(level, p); yield null; }
             case "efeito" -> effect(p, a);
+            case "caixa" -> Box.of(server).act(server, p, str(a, "value"), count, who);
             case "cura" -> { heal(p); yield null; }
             case "tempo" -> time(server, str(a, "value"));
             case "comando" -> command(server, p, str(msg, "command"));
@@ -196,11 +204,15 @@ final class Actions {
     }
 
     private static void firework(ServerLevel level, ServerPlayer p) {
+        rocket(level, p.getX() + spread(level, 5), p.getY() + 1, p.getZ() + spread(level, 5));
+    }
+
+    static void rocket(ServerLevel level, double x, double y, double z) {
         IntList colors = new IntArrayList(new int[] {0xFF3D9A, 0x25F4EE, 0xFFC93C});
         ItemStack rocket = new ItemStack(Items.FIREWORK_ROCKET);
         rocket.set(DataComponents.FIREWORKS, new Fireworks(1, List.of(
             new FireworkExplosion(FireworkExplosion.Shape.LARGE_BALL, colors, IntList.of(), true, true))));
-        level.addFreshEntity(new FireworkRocketEntity(level, p.getX() + spread(level, 5), p.getY() + 1, p.getZ() + spread(level, 5), rocket));
+        level.addFreshEntity(new FireworkRocketEntity(level, x, y, z, rocket));
     }
 
     private static String effect(ServerPlayer p, JsonObject a) {
@@ -246,6 +258,7 @@ final class Actions {
         Component name = Component.literal(who.isEmpty() ? "Live" : who).withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD);
         Component what = Component.literal((reason.isEmpty() ? "" : reason + " → ") + label).withStyle(ChatFormatting.WHITE);
         if (show.equals("titulo")) {
+            p.connection.send(new ClientboundSetTitlesAnimationPacket(5, 50, 10));
             p.connection.send(new ClientboundSetSubtitleTextPacket(what));
             p.connection.send(new ClientboundSetTitleTextPacket(name));
         } else p.sendSystemMessage(Component.empty().append(name).append(" ").append(what));

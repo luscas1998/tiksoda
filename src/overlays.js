@@ -153,7 +153,7 @@ export const OVERLAYS = [
   {
     slug: 'jogos',
     name: 'Jogos',
-    description: 'O que cada presente faz no Minecraft. A linha acende com o nome de quem mandou quando a ação acontece. Configure na aba Jogos.',
+    description: 'O que cada presente faz no jogo ativo. A linha acende com o nome de quem mandou quando a ação acontece. Configure na aba Jogos.',
     size: '420 x 600',
     options: 'max=8 · titulo=Mande no jogo · tamanho=120',
     ready: true,

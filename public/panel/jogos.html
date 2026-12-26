@@ -10,25 +10,38 @@
 <link rel="stylesheet" href="acoes.css">
 <link rel="stylesheet" href="tts.css">
 <link rel="stylesheet" href="musica.css">
+<link rel="stylesheet" href="jogos.css">
 <style>#thing { width: 100%; } #form .row input[type=number], #config .row input { flex: none; width: 100px; }</style>
 </head>
-<body data-page="jogos" data-title="Jogos" data-sub="Os presentes da live fazem coisas no seu Minecraft.">
+<body data-page="jogos" data-title="Jogos" data-sub="Escolha um jogo e ative o modo que vai reagir aos presentes. Só um modo fica ativo por vez.">
 <script src="shell.js"></script>
 
-<main class="acoes musica">
-  <div class="col">
-  <section class="card">
-    <div class="feed-head"><h2>Minecraft</h2><a class="button secondary small" href="/mod/tiksoda-neoforge-1.21.1.jar" download data-dica="Coloque o arquivo na pasta mods do seu Minecraft 1.21.1 com NeoForge e abra o jogo. No Modrinth: abra o perfil, menu de três pontos, Open folder, pasta mods.">⬇ Baixar mod</a></div>
+<main class="acoes musica jogos">
+  <nav class="full trilha" id="trail" aria-label="Onde você está"></nav>
+
+  <div class="full vitrine" data-view="jogos">
+    <a class="card jogo" href="#minecraft"><span class="capa verde">⛏️</span><span class="info"><b>Minecraft</b><small id="mc-modes"></small></span><span class="tag" id="mc-tag"></span></a>
+  </div>
+
+  <section class="card full" data-view="minecraft tnt interativo">
+    <div class="feed-head"><h2 id="mode-title">Conexão</h2><a class="button secondary small" href="/mod/tiksoda-neoforge-1.21.1.jar" download data-view="minecraft" data-dica="Coloque o arquivo na pasta mods do seu Minecraft 1.21.1 com NeoForge e abra o jogo. No Modrinth: abra o perfil, menu de três pontos, Open folder, pasta mods.">⬇ Baixar mod</a>
+      <button type="button" id="activate" data-view="tnt interativo"></button></div>
     <p class="dica">Conecta sozinho quando você entra num mundo, com o TikSoda aberto no mesmo PC. Use uma cópia do seu mundo na live.</p>
     <div class="sp-account"><span class="sp-dot" id="dot"></span><div><b id="state">…</b><span id="acc-plan" class="hint"></span></div></div>
-    <div class="row wrap" style="margin-top:12px">
+    <div class="row wrap" style="margin-top:12px" id="controls">
       <button type="button" id="toggle" data-dica="Pausado, as ações esperam na fila."></button>
       <button type="button" class="danger" id="stop" data-dica="Esvazia a fila, tira os monstros da live do mundo e ignora novas ações até você continuar.">■ Parar tudo</button>
-      <button type="button" class="secondary" id="clear-mobs">Tirar monstros</button>
+      <button type="button" class="secondary" id="clear-mobs" data-view="interativo">Tirar monstros</button>
       <button type="button" class="secondary" id="clear-queue">Limpar fila</button>
     </div>
   </section>
 
+  <div class="full vitrine" data-view="minecraft">
+    <article class="card jogo" data-mode="tnt"><a class="capa vermelha" href="#tnt" tabindex="-1" aria-hidden="true">🧨</a><span class="info"><b data-dica="Encha a caixa de blocos enquanto o público solta TNT. Aguente a contagem pra vencer. Dentro do jogo: tecla B.">Minecraft TNT</b><small></small></span><button type="button" data-activate></button><a class="button secondary" href="#tnt">Configurar</a></article>
+    <article class="card jogo" data-mode="interativo"><a class="capa roxa" href="#interativo" tabindex="-1" aria-hidden="true">🧟</a><span class="info"><b data-dica="Você joga no seu mundo e os presentes mandam monstros, itens, efeitos, raios e o que mais quiser.">Minecraft Interativo</b><small></small></span><button type="button" data-activate></button><a class="button secondary" href="#interativo">Configurar</a></article>
+  </div>
+
+  <div class="col" data-view="tnt interativo">
   <section class="card">
     <h2 id="form-title">Nova ação</h2>
     <form id="form" class="form">
@@ -54,10 +67,11 @@
       <input data-for="chat" id="word" maxlength="40" placeholder="!zumbi" aria-label="Palavra do chat">
       <label class="check" data-for="gift coins"><input type="checkbox" id="each" checked> Multiplicar pelo combo</label>
 
-      <div class="field">
+      <div class="field" data-view="interativo">
         <span class="label">No jogo</span>
         <select id="action" aria-label="No jogo">
-          <option value="mob">Aparece monstro ou animal</option>
+          <option value="caixa" hidden>Na caixa</option>
+          <option value="mob" selected>Aparece monstro ou animal</option>
           <option value="item">Ganho um item</option>
           <option value="efeito">Recebo um efeito</option>
           <option value="tnt">TNT acesa</option>
@@ -69,8 +83,12 @@
         </select>
         <p class="dica">A lista completa, com os seus mods, aparece depois que o jogo conecta pela primeira vez. Monstros nascem com o nome de quem mandou.</p>
       </div>
+      <div class="field" data-act="caixa"><span class="label">Na caixa</span><select id="box" aria-label="Na caixa">
+        <optgroup label="Atrapalha"><option value="tnt">TNT com o nome da pessoa</option><option value="tntforte">TNT forte</option><option value="tntfraca">TNT fraca (1 bloco)</option><option value="tntfalsa">TNT falsa (só susto)</option><option value="raio">Raio (tira uma camada)</option><option value="enderman">Enderman ladrão (rouba 1 bloco)</option><option value="prisao">Prisão de vidro</option><option value="esvaziar">Esvazia a caixa</option></optgroup>
+        <optgroup label="Ajuda"><option value="bloco">Coloca blocos</option><option value="camada">Coloca uma camada</option><option value="encher">Enche a caixa</option></optgroup></select>
+        <p class="dica">Crie a caixa dentro do Minecraft: tecla B. Encha de blocos; cheia, começa a contagem. Se ninguém quebrar até o fim, você ganha.</p></div>
       <div data-act="mob item efeito"><input id="thing" list="things" autocomplete="off" aria-label="Qual"><datalist id="things"></datalist></div>
-      <div class="row" data-act="mob item tnt raio fogos"><input id="count" type="number" min="1" max="64" value="1" aria-label="Quantidade"><span>por vez</span></div>
+      <div class="row" data-act="mob item tnt raio fogos caixa"><input id="count" type="number" min="1" max="100" value="1" aria-label="Quantidade"><span id="unit">por vez</span></div>
       <div class="row wrap" data-act="efeito"><input id="seconds" type="number" min="1" max="600" value="15" aria-label="Segundos"><span>segundos, nível</span><input id="level" type="number" min="1" max="10" value="1" aria-label="Nível"></div>
       <select data-act="tempo" id="time" aria-label="Hora ou clima"><option value="noite">Anoitecer</option><option value="dia">Amanhecer</option><option value="tempestade">Tempestade</option><option value="chuva">Chuva</option><option value="sol">Tempo limpo</option></select>
       <div class="field" data-act="comando"><span class="label">Comando</span><input id="command" maxlength="250" placeholder="give @s minecraft:cake"><p class="dica">Roda em você (@s), com o poder de um bloco de comando. {nome} vira o @ de quem mandou.</p></div>
@@ -87,17 +105,17 @@
     <h2>Limites</h2>
     <form id="config" class="form">
       <div class="row"><input id="interval" type="number" min="0.2" max="30" step="0.1" aria-label="Intervalo"><span data-dica="Tempo entre uma ação e outra.">segundos entre ações</span></div>
-      <div class="row"><input id="maxMobs" type="number" min="1" max="100" aria-label="Máximo de monstros"><span data-dica="Cheio, os próximos esperam na fila até sobrar lugar.">monstros da live ao mesmo tempo</span></div>
-      <div class="row"><input id="life" type="number" min="0" max="60" aria-label="Minutos"><span data-dica="Depois desse tempo o monstro some sozinho. 0 = não some.">minutos até o monstro sumir</span></div>
-      <label class="check" data-dica="Creeper, TNT e raio vindos da live não quebram nem queimam. O Wither e outros chefes ainda quebram blocos."><input type="checkbox" id="protect"> Proteger construções</label>
+      <div class="row" data-view="interativo"><input id="maxMobs" type="number" min="1" max="100" aria-label="Máximo de monstros"><span data-dica="Cheio, os próximos esperam na fila até sobrar lugar.">monstros da live ao mesmo tempo</span></div>
+      <div class="row" data-view="interativo"><input id="life" type="number" min="0" max="60" aria-label="Minutos"><span data-dica="Depois desse tempo o monstro some sozinho. 0 = não some.">minutos até o monstro sumir</span></div>
+      <label class="check" data-view="interativo" data-dica="Creeper, TNT e raio vindos da live não quebram nem queimam. O Wither e outros chefes ainda quebram blocos."><input type="checkbox" id="protect"> Proteger construções</label>
       <label>Aviso dentro do jogo<select id="show"><option value="chat">No chat</option><option value="titulo">Grande na tela</option><option value="nada">Sem aviso</option></select></label>
     </form>
   </section>
   </div>
 
-  <div class="col">
+  <div class="col" data-view="tnt interativo">
   <section class="card">
-    <h2>Suas ações</h2>
+    <div class="feed-head"><h2>Suas ações</h2><button type="button" class="secondary small" id="template" data-view="tnt" data-dica="Cria de uma vez um conjunto de ações. Depois é só mudar o que quiser.">✨ Ações prontas</button></div>
     <ul id="rules" class="rules"></ul>
   </section>
   <section class="card">
@@ -110,7 +128,7 @@
   </section>
   <section class="card">
     <h2>Overlay</h2>
-    <p class="dica">Mostra ao público o que cada presente faz. Opções no link: <code>?max=8</code> <code>?titulo=Mande no jogo</code> <code>?tamanho=120</code></p>
+    <p class="dica">Mostra ao público o que cada presente faz no modo ativo. O link é o mesmo pros dois modos. Opções no link: <code>?max=8</code> <code>?titulo=Mande no jogo</code> <code>?tamanho=120</code></p>
     <div class="ov-mini" style="margin-top:0">
       <div class="row link-row"><input id="link" readonly><button class="secondary small" data-copy>Copiar</button></div>
       <div class="theme-row">Tema <span id="theme-slot"></span><span class="tag">420 x 600</span></div>

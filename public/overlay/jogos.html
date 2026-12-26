@@ -26,7 +26,8 @@
 <h1></h1><ul></ul>
 <script type="module">
   import { connectLive, escapeHtml, formatNumber } from '/shared/live-client.js';
-  // ?max=8  ?titulo=Mande no jogo  ?tamanho=120 (%)  ?tema=neon
+  // Mostra só as ações do modo ativo na aba Jogos.
+  // ?modo=tnt ou interativo (fixa um modo)  ?max=8  ?titulo=Mande no jogo  ?tamanho=120 (%)  ?tema=neon
   const params = new URLSearchParams(location.search);
   const MAX = Math.min(30, Number(params.get('max')) || 8);
   const PREVIA = params.get('previa') === '1';
@@ -60,7 +61,7 @@
     timers.set(ruleId, setTimeout(() => { li.classList.remove('on'); small.textContent = small.dataset.t; }, 4000));
   }
   gifts = await fetch('/api/gifts').then((r) => r.json()).catch(() => []);
-  const set = (g) => { rules = g?.rules || []; draw(); };
+  const set = (g) => { rules = (g?.rules || []).filter((r) => r.mode === (params.get('modo') || g.config.active)); draw(); };
   connectLive({ onHello: ({ games }) => set(games), onGames: set, onGameDone: light });
 </script>
 </body>

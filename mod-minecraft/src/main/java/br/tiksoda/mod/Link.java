@@ -113,7 +113,10 @@ final class Link implements WebSocket.Listener {
     private void receive(JsonObject msg) {
         var server = TikSodaMod.server();
         switch (msg.get("t").getAsString()) {
-            case "config" -> Actions.protectBlocks = !msg.has("protect") || msg.get("protect").getAsBoolean();
+            case "config" -> {
+                Actions.protectBlocks = !msg.has("protect") || msg.get("protect").getAsBoolean();
+                Box.active = !msg.has("mode") || msg.get("mode").getAsString().equals("tnt");
+            }
             case "clear" -> { if (server != null) server.execute(() -> { Actions.clear(server); sendState(); }); }
             case "do" -> {
                 if (server == null) { send(Actions.answer(msg, false, true, "Nenhum mundo aberto.")); return; }
